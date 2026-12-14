@@ -135,10 +135,10 @@ and you do not need to touch it.
 | Menu | What it offers |
 |---|---|
 | **File** | Exit |
-| **Video** | Window scale (1├ùΓÇô6├ù), Fullscreen (F11), Integer scaling, Aspect-ratio preservation |
-| **Audio** | Volume (0ΓÇô100 %), Mute |
+| **Video** | Window scale (1×–6×), Fullscreen (F11), Integer scaling, Aspect-ratio preservation |
+| **Audio** | Volume (0–100 %), Mute |
 | **Input** | Controller backend (Automatic / XInput / DirectInput / Keyboard only), Configure controls, Restore default mappings |
-| **Link** | Host session, Join session, Disconnect ΓÇö the connection state is shown in the title bar |
+| **Link** | Host session, Join session, Disconnect — the connection state is shown in the title bar |
 | **Help** | Controls, Version and build information, About |
 
 The window title always shows the current link state: `idle`, `connected`,
@@ -181,20 +181,20 @@ affected setting keeps its default, and the rest of the file is still applied.
 | Key | Meaning |
 |---|---|
 | `scale_mode` | `0` = integer scaling, `1` = aspect-ratio preservation |
-| `scale` | integer scale factor, 1ΓÇô16 |
+| `scale` | integer scale factor, 1–16 |
 | `fullscreen` | 0 or 1 |
 | `window_width`, `window_height` | saved window size; `0` = use the default |
-| `volume` | 0ΓÇô100 |
+| `volume` | 0–100 |
 | `muted` | 0 or 1 |
 | `input_backend` | `auto`, `xinput`, `directinput` or `keyboard` |
-| `deadzone` | analog deadzone, 0ΓÇô100 % |
+| `deadzone` | analog deadzone, 0–100 % |
 | `input_device` | device index, `-1` = the first available |
 | `key_up`, `key_down`, `key_left`, `key_right`, `key_a`, `key_b`, `key_option` | keyboard bindings, as a virtual-key code |
-| `pad_up`, `pad_down`, ΓÇª | controller bindings, as a button index |
+| `pad_up`, `pad_down`, … | controller bindings, as a button index |
 | `link_host`, `link_port` | address and port used by the link menu |
 
 A binding may carry an explicit source, for example `key_a = kbd:90` or `pad_up = dinput:0`.
-The XInput binding index is the button bit position (`A`=12, `B`=13, `X`=14, `START`=7, D-pad=0ΓÇô3);
+The XInput binding index is the button bit position (`A`=12, `B`=13, `X`=14, `START`=7, D-pad=0–3);
 the DirectInput binding index is the 0-based button offset.
 
 ### Save data
@@ -210,7 +210,7 @@ cartridge it belongs to (its size and SHA-256), so a save from a different cartr
 rather than applied. The file is written to a temporary file and then renamed over the live save,
 so a failed or interrupted write leaves the previous valid save intact.
 
-Two instances playing the same cartridge take **separate save slots** (`<rom>.sav`, `<rom>.sav.2`, ΓÇª)
+Two instances playing the same cartridge take **separate save slots** (`<rom>.sav`, `<rom>.sav.2`, …)
 so that they cannot overwrite one another's progress. Use `--save-slot N` to choose a slot
 explicitly.
 
@@ -219,7 +219,7 @@ accepted, and are rewritten in the current format the next time the player saves
 
 ### Link play
 
-Use **Link Γû╕ Host session** on one instance and **Link Γû╕ Join session** on the other. The address
+Use **Link ▸ Host session** on one instance and **Link ▸ Join session** on the other. The address
 and port come from `link_host` and `link_port` in the configuration file. The title bar shows the
 live connection state.
 
@@ -281,9 +281,9 @@ each runs in its own process because the adapter reads its test-aid environment 
 
 Two stress fixtures accompany them:
 
-* `stream_stress.exe` ΓÇö 10 000 messages through a fake socket, comparing the **ordered wire stream**
+* `stream_stress.exe` — 10 000 messages through a fake socket, comparing the **ordered wire stream**
   byte for byte.
-* `stream_bidir.exe` ΓÇö two independent processes over real TCP, each submitting 10 000 messages
+* `stream_bidir.exe` — two independent processes over real TCP, each submitting 10 000 messages
   simultaneously; `tests/transport/compare_bidir.py` compares the per-category streams **and the
   complete multiplexed stream** in both directions.
 
@@ -329,13 +329,13 @@ Facts this project takes from that physical capture (evidence grade **PHY**):
 | Fact | Value |
 |---|---|
 | Line format | 19200 8N1, 8 data bits, no parity, 1 stop bit, LSB-first, idle-high, non-inverted, 3.3 V CMOS |
-| Wiring | passive 5-contact null-modem crossover; `GND` straight through the centre pin (3); `TXD0`Γåö`RXD0` (1Γåö2); `/RTS0`Γåö`/CTS0` (4Γåö5) |
+| Wiring | passive 5-contact null-modem crossover; `GND` straight through the centre pin (3); `TXD0`↔`RXD0` (1↔2); `/RTS0`↔`/CTS0` (4↔5) |
 | Gameplay cadence | 33.39 ms per input exchange (~30 Hz), measured wall-clock |
 | Role arbitration | whichever endpoint gets `FC` onto the wire first becomes P1 (requester); the peer answers `FD` and becomes P2 (responder) |
 | Controller bitmap | `01` Up, `02` Down, `04` Left, `08` Right, `10` A, `20` B, `40` Option |
 
 The model's byte time agrees with the measured line: `BR0CR` = 5 gives 3 200 modelled ticks =
-520.8 ┬╡s at the provisional 6.144 MHz clock, i.e. nominally 19200 8N1. Note this is a **model
+520.8 µs at the provisional 6.144 MHz clock, i.e. nominally 19200 8N1. Note this is a **model
 consistency check**, not independent verification of the oscillator frequency or of the raw baud
 divisors; the project grades it as such.
 
@@ -343,13 +343,13 @@ Facts this project takes from upstream's **emulator-measured** behaviour (not ph
 
 | Behaviour | Value |
 |---|---|
-| One-way delay ΓåÆ cadence | 0 ms ΓåÆ ~30 Hz; 17 ms ΓåÆ 20 Hz; 33 ms ΓåÆ 12 Hz; 50 ms ΓåÆ 8.6 Hz; 100 ms ΓåÆ 4.6 Hz; 150 ms ΓåÆ 3.2 Hz |
+| One-way delay → cadence | 0 ms → ~30 Hz; 17 ms → 20 Hz; 33 ms → 12 Hz; 50 ms → 8.6 Hz; 100 ms → 4.6 Hz; 150 ms → 3.2 Hz |
 | Disconnect threshold | ~300 ms one-way (~600 ms RTT); the link degrades to slow motion, never desyncs |
 
 **What was *not* physically captured upstream**, and therefore remains open here: a clean
 `/RTS`(0xB2) + `/CTS` capture on the flow-control lines, and the mapping of the documented tick
 constants (15/30/60/150) onto wall-clock time. RecoPocket's own `/RTS` handling is also a known
-deviation from the upstream model ΓÇö see "Known limitations".
+deviation from the upstream model — see "Known limitations".
 
 ---
 
@@ -375,12 +375,12 @@ deviation from the upstream model ΓÇö see "Known limitations".
 * `Crush Roller` does not complete its handshake; the cause is **OPEN** and is not a transport
   finding. Cross-reference: upstream's static link-code scan classifies Crush Roller among the
   **non-link titles** (it has no link code), which would make the observed traffic something other
-  than a handshake failure. That is a lead for the open item, not a resolution ΓÇö the project's own
+  than a handshake failure. That is a lead for the open item, not a resolution — the project's own
   evidence still shows bytes exchanged (Entries 58, 61, 67), and the cause remains unisolated.
 * **RecoPocket has taken no physical-cable measurement of its own.** The link cable has been measured
   physically by upstream (see "Link cable evidence"); this project has not repeated that measurement
   against its own model. Its own transport is verified over loopback TCP only, and no latency,
-  jitter or loss tolerance sweep has been run ΓÇö the owner deferred that campaign, and the plan
+  jitter or loss tolerance sweep has been run — the owner deferred that campaign, and the plan
   forbids inferring broad online reliability from loopback results.
 * **The `/RTS` model deviates from upstream.** Upstream signals every `/RTS` edge; this framework
   reports `/RTS` as asserted if it was asserted at any time since the last poll (one poll per 16
@@ -425,10 +425,10 @@ inline above because the cable facts it establishes are load-bearing for this pr
 ## Credits
 * **Creator/Project Director/Researcher/Gamer:** Chris Kincaid 
 * **General Code Implementation & Troubleshooting:** Claude Sonnet 5.5, MiniMax-m3.1
-* **Network/serial link engineering framework:** Caio Luders ΓÇö <https://github.com/caioluders/ngp-link>
+* **Network/serial link engineering framework:** Caio Luders — <https://github.com/caioluders/ngp-link>
   (<https://lude.rs/ngp-link>). The link cable's electrical characteristics, protocol, and physical
   capture are his work; this project implements the console side and inherits those facts.
-* **Differential testing:** ares ΓÇö <https://github.com/ares-emulator/ares>.
+* **Differential testing:** ares — <https://github.com/ares-emulator/ares>.
 * **TLCS-900/H and NGPC community documentation:** the NGPC Dev Wiki and the community developer
   reference, as cited in the architectural plan.
 
@@ -478,28 +478,28 @@ May its hardware and software be appreciated for generations to come.
 
 ---
 
-πüòπüªπÇüµÿ¿Σ╗èπü«AIπéÆπéüπüÉπéïπüòπü╛πüûπü╛πü¬Φ¡░Φ½ûπéÆΦ╕Åπü╛πüêπüªπÇüσâòπüïπéëπééσ░æπüùπüèΦ⌐▒πüùπüùπüªπüèπüôπüåπü¿µÇ¥πüäπü╛πüÖπÇé
+さて、昨今のAIをめぐるさまざまな議論を踏まえて、僕からも少しお話ししておこうと思います。
 
-σâòπü»πüƒπüáπÇüπé▓πâ╝πâáπüîσñºσÑ╜πüìπü¬Σ╕ÇΣ║║πü«Σ║║ΘûôπüºπüÖπÇé
+僕はただ、ゲームが大好きな一人の人間です。
 
-πü¥πéôπü¬σâòπüîτë╣πü½µ░ùπü½σàÑπüúπüªπüäπéïπé▓πâ╝πâáµ⌐ƒπü«Σ╕ÇπüñπüîπÇüπâìπé¬πé╕πé¬πâ¥πé▒πââπâêπüºπüÖπÇé
+そんな僕が特に気に入っているゲーム機の一つが、ネオジオポケットです。
 
-τ¼æπéÅπéîπéïπüïπééπüùπéîπü╛πü¢πéôπüùπÇüπééπüùπüïπüÖπéïπü¿µÇÆπéëπéîπéïπüïπééπüùπéîπü╛πü¢πéôπüîπÇüσ«ƒπü»σâòπÇüΣ╕Çσ║ªπééπâìπé¬πé╕πé¬πâ¥πé▒πââπâêπéÆµëÇµ£ëπüùπüƒπüôπü¿πüîπüéπéèπü╛πü¢πéôπÇé
+笑われるかもしれませんし、もしかすると怒られるかもしれませんが、実は僕、一度もネオジオポケットを所有したことがありません。
 
-σ«ƒµ⌐ƒπéÆΦ│╝σàÑπüÖπéïτ╡îµ╕êτÜäπü¬Σ╜ÖΦúòπééπü¬πüäπüƒπéüπÇüΦç¬σêåπü«πâòπâ¼πâ╝πâáπâ»πâ╝πé»πü¿σ«ƒµ⌐ƒπü«σïòΣ╜£πéÆµ»öΦ╝âµñ£Φ¿╝πüÖπéïπüôπü¿πüÖπéëπüºπüìπü╛πü¢πéôπÇé
+実機を購入する経済的な余裕もないため、自分のフレームワークと実機の動作を比較検証することすらできません。
 
-400MBπü½πééσÅèπü╢σÅñπüÅπüªσƒâπéÆπüïπü╢πüúπüƒµèÇΦíôΦ│çµûÖπÇüπâòπéíπâ│πü«µû╣πÇàπü½πéêπéïπâ¬πâÉπâ╝πé╣πé¿πâ│πé╕πâïπéóπâ¬πâ│πé░πü«µêÉµ₧£πÇüπü¥πüùπüªπüöπüÅσƒ║µ£¼τÜäπü¬σ╕╕Φ¡ÿπüîπÇüπüôπü«πâùπâ¡πé╕πéºπé»πâêπéÆσëìπü½ΘÇ▓πéüπéïσÄƒσïòσè¢πü¿πü¬πüúπüªπüäπü╛πüÖπÇé
+400MBにも及ぶ古くて埃をかぶった技術資料、ファンの方々によるリバースエンジニアリングの成果、そしてごく基本的な常識が、このプロジェクトを前に進める原動力となっています。
 
-µÿöπüïπéëπâìπé¬πé╕πé¬πâ¥πé▒πââπâêπüîµ¼▓πüùπüïπüúπüƒπü«πüºπüÖπüîπÇüσâòπü«Σ╜Åπéôπüºπüäπüƒσ£░σƒƒπüºπü»πüéπü╛πéèµÖ«σÅèπüùπüªπüèπéëπüÜπÇüµëïπü½σàÑπéîπéïµ⌐ƒΣ╝Üπééπü¬πüïπü¬πüïπüéπéèπü╛πü¢πéôπüºπüùπüƒπÇé
+昔からネオジオポケットが欲しかったのですが、僕の住んでいた地域ではあまり普及しておらず、手に入れる機会もなかなかありませんでした。
 
-σâòπüîµâ╣πüïπéîπüƒπü«πü»πÇüΣ╜òπéêπéèπééπü¥πü«πé▓πâ╝πâáπüƒπüíπüºπüÖπÇéτë╣πü½πÇÄπé½πâ╝πâëπâòπéíπéñπé┐πâ╝πé║πé»πâ⌐πââπé╖πâÑπÇÅπü½πü»σ╝╖πüÅµâ╣πüïπéîπü╛πüùπüƒπÇé
+僕が惹かれたのは、何よりもそのゲームたちです。特に『カードファイターズクラッシュ』には強く惹かれました。
 
-τäíΘºäπéÆµÑ╡ΘÖÉπü╛πüºσëèπüÄΦÉ╜πü¿πüùπü¬πüîπéëπééπÇüΘ¥₧σ╕╕πü½σÑÑµ╖▒πüäσ»╛µêªπé╖πé╣πâåπâáπÇéπü¥πü«πé▓πâ╝πâáπâçπé╢πéñπâ│πü»πÇüΣ╗èπüºπééσâòΦç¬Φ║½πü«Σ╜£σôüπü½σ╜▒Θƒ┐πéÆΣ╕Äπüêτ╢Üπüæπüªπüäπü╛πüÖπÇé
+無駄を極限まで削ぎ落としながらも、非常に奥深い対戦システム。そのゲームデザインは、今でも僕自身の作品に影響を与え続けています。
 
-πééπüíπéìπéôπÇüπü¥πü«Σ╗ûπü«πé┐πéñπâêπâ½πééσÉ½πéüπÇüπé▓πâ╝πâáπâ⌐πéñπâûπâ⌐πâ¬σà¿Σ╜ôπü«Φ│¬πü«Θ½ÿπüòπü»Φ¿Çπüåπü╛πüºπééπüéπéèπü╛πü¢πéôπÇé
+もちろん、その他のタイトルも含め、ゲームライブラリ全体の質の高さは言うまでもありません。
 
-σâòσÇïΣ║║πü«µÇ¥πüäσàÑπéîπü«µ£ëτäíπü½πüïπüïπéÅπéëπüÜπÇüπüÖπü╣πüªπü«πé┐πéñπâêπâ½πéÆΣ╕Çπüñπü▓πü¿πüñσñºσêçπü½πÇüΣ╕üσ»ºπü½µë▒πüúπüªπüäπüìπü╛πüÖπü«πüºπÇüπü⌐πüåπüïπüöσ«ëσ┐âπüÅπüáπüòπüäπÇé
+僕個人の思い入れの有無にかかわらず、すべてのタイトルを一つひとつ大切に、丁寧に扱っていきますので、どうかご安心ください。
 
-µ£¼σ╜ôπü½τ┤áµÖ┤πéëπüùπüäπé▓πâ╝πâáµ⌐ƒπüºπüÖπÇéπü¥πüùπüªπÇüπüôπü«σÅûπéèτ╡äπü┐πéÆτÜåπüòπéôπü¿σà▒µ£ëπüºπüìπéïπüôπü¿πéÆσàëµáäπü½µÇ¥πüäπü╛πüÖπÇé
+本当に素晴らしいゲーム機です。そして、この取り組みを皆さんと共有できることを光栄に思います。
 
-πâìπé¬πé╕πé¬πâ¥πé▒πââπâêπü¿πüäπüåπâÅπâ╝πâëπéªπéºπéóπü¿πÇüπü¥πü«τ┤áµÖ┤πéëπüùπüäπé▓πâ╝πâáπüƒπüíπüîπÇüπüôπéîπüïπéëπééΣ╕ûΣ╗úπéÆΦ╢àπüêπüªµä¢πüòπéîτ╢Üπüæπü╛πüÖπéêπüåπü½πÇé
+ネオジオポケットというハードウェアと、その素晴らしいゲームたちが、これからも世代を超えて愛され続けますように。
