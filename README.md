@@ -117,6 +117,14 @@ start), `Esc` = quit, `F5` = reset, `F11` = fullscreen, `[` / `]` = volume.
 The player writes a `.sav` next to the cartridge image on exit, but only if the cartridge's flash
 actually changed.
 
+**Frame pacing.** The host paces the guest at the guest's *own* frame rate,
+`FC_HZ / (LINE_FC * LINES_TOTAL)` = 59.95023662 Hz, not a flat 60 Hz. The guest produces
+exactly 48 000 audio frames per second, one frame per 128 fc ticks, so pacing any faster
+makes the guest generate audio faster than the sound device consumes it. The surplus
+accumulates in the PSG ring until the host has to discard a burst of samples, which is
+audible as a periodic hitch. `--hz N` overrides the rate for experiments; the default is
+the guest's own rate.
+
 ---
 
 ## Using the player
@@ -266,8 +274,9 @@ cd build/tests
 | `z80_test` | 73 checks, 0 failures |
 | `psg_test` | 24 checks, 0 failures |
 | `host_tests` | **119 checks, 0 failures** (configuration, save persistence, input mapping) |
+| `audio_pacing_test` | 10/10 checks (host paces the guest at the guest's own frame rate) |
 
-`ctest` runs the ten registered tests and must report 10/10.
+`ctest` runs the eleven registered tests and must report 11/11.
 
 **Link-transport tests** (plan Stage 2 / RP-WP02):
 

@@ -96,7 +96,7 @@ evidence for each conclusion, and what remains open.
 | Persistent settings | **Implemented** | `volume` and `muted` in the configuration file |
 | Graceful init failure | **Implemented** | the title reports "no audio device" and the run continues |
 | Safe shutdown | **Implemented** | `waveOutReset` / `UnprepareHeader` / `Close`, unchanged |
-| No clipping, repetition or corruption | **Verified** | the `WHDR_DONE` guard and buffer handling are unchanged |
+| No clipping, repetition or corruption | **Verified** | the `WHDR_DONE` guard and buffer handling are unchanged; the staging FIFO added in §5.4 preserves every sample, and a 420 s sustained run reports 0 dropped and 0 underruns |
 | Speed independent of volume/mute | **Verified** | the gain is applied by `ngpc_audio_set_gain` at the host boundary; the guest's audio generation is untouched |
 | Adjust at the host boundary | **Verified** | `audio_apply_volume()` is the only place the gain is set |
 
@@ -289,6 +289,58 @@ rejected them, so a freshly written configuration produced four spurious warning
 dialog on the next launch. The parser now accepts and ignores them; the fixture asserts that a
 saved configuration loads with zero warnings.
 
+**5.4 The host paced the guest faster than the guest runs, causing periodic audio hitches.**
+
+This defect was **pre-existing**: it is present in the pre-change binary and was inherited by the
+hardened player, not introduced by it. It was found by measuring the audio path over a sustained
+run rather than by inspection.
+
+The host paced the guest at a flat 60 Hz. The guest's real frame rate is
+`FC_HZ / (LINE_FC * LINES_TOTAL)` = 59.95023662 Hz. One video frame is 102 485 fc ticks and the
+PSG emits one sample per 128 fc ticks, so the guest produces exactly 48 000.000 audio frames per
+second — but pacing at 60 Hz demanded 48 039.844 frames per second. The surplus of
+**+39.844 frames/s (0.083 %)** had nowhere to go, because the sound device consumes exactly what it
+is given. It accumulated in the 16 384-frame PSG ring until the host's drop guard fired and
+discarded a burst of samples, which is audible as a musical hitch.
+
+```
+surplus reaches the drop guard : 192.8 s   (~3.2 min)
+PSG ring overflows             : 341.4 s   (~5.7 min)
+```
+
+Two further faults amplified it. The old code consumed audio only in whole 960-frame chunks, but
+one video frame yields 800.6640625 frames, so the ring level sawtoothed by ~159 samples (3.3 ms)
+every video frame. And when the ring did overflow, the guard discarded 4 800 frames in a single
+burst: 100 ms of audio removed at once.
+
+Measured over 420 s of continuous play with the same cartridge, on the same machine:
+
+| Build | Dropped | Underruns |
+|---|---|---|
+| pre-change binary | 11 520 frames (0.240 s) | not counted |
+| hardened build, before this fix | 11 520 frames (0.240 s) | not counted |
+| **after this fix** | **0** | **0** |
+
+11 520 frames is twelve bursts of 960 frames: twelve 20 ms gaps cut out of the music, which
+matches the reported symptom of a hitch every few minutes.
+
+The fix has three coupled parts:
+
+1. **Pace at the guest's own rate.** `GUEST_FRAME_HZ` replaces the hardcoded 60.0, so demand equals
+   supply exactly and the drift is zero rather than 39.844 frames/s.
+2. **Carry the fractional remainder.** `g_audio_owed` accumulates one video frame's worth of
+   production per guest frame and keeps the fraction, so the guest is drained at exactly its own
+   rate instead of in fixed chunks.
+3. **Decouple the two rates with a staging FIFO.** The guest produces 800.66 frames per video
+   frame while the device consumes fixed 960-frame buffers. The FIFO absorbs the mismatch, so
+   nothing is discarded and nothing is duplicated.
+
+The report line now also counts underruns, so any future loss is visible rather than silent. A new
+fixture, `audio_pacing_test`, locks in the arithmetic so that 60 Hz pacing cannot silently return.
+
+The guest is untouched by this fix: frame digests and block-execution counts at 60, 300 and 600
+frames are identical before and after (`E7F9D08F`, `490D488C`, `AD3184E2`).
+
 
 ---
 
@@ -309,12 +361,13 @@ The established matrix was reproduced unchanged against the final candidate.
 | `z80_test` | 73 checks / 0 failures | **73 / 0** |
 | `psg_test` | 24 checks / 0 failures | **24 / 0** |
 | `host_tests` | (new) | **119 checks / 0 failures** |
-| `ctest` | 9/9 | **10/10** (the established 9 plus the new host test) |
+| `audio_pacing_test` | (new) | **10 checks / 0 failures** |
+| `ctest` | 9/9 | **11/11** (the established 9 plus the two new host tests) |
 | RP-WP02 transport parity | 18/18 | **18/18** |
 | `stream_stress` | PASS | **PASS** — the ordered wire stream equals the submitted stream byte for byte |
 | Bidirectional transport | PASS | **PASS** — both complete 10 000-message streams identical and in the same order, in both directions |
 
-No acceptance expectation was modified. The host test is *additional*; the established nine
+No acceptance expectation was modified. The host tests are *additional*; the established nine
 `ctest` entries are unchanged.
 
 ### Guest hardware invariance
@@ -347,6 +400,17 @@ temporary directory and never touches a real cartridge or a real save.
 | Area | Coverage |
 |---|---|
 
+`tests/host/audio_pacing_test.c` — **10 checks, 0 failures**. It checks the pacing arithmetic
+only; it needs no cartridge, no controller and no sound device, so it runs anywhere.
+
+| Area | Coverage |
+|---|---|
+| Guest frame rate | 59.95023662 Hz, and demonstrably *not* 60 Hz |
+| Audio per video frame | 800.6640625 frames — not a whole number, so the host must carry a fraction |
+| Demand vs supply at the guest's rate | exactly equal, drift < 1e-6 frames/s |
+| Surplus at the old 60 Hz pacing | +39.844 frames/s, strictly positive |
+| Time to the old drop guard | 192.8 s — inside a normal session, which is why it was audible |
+
 ---
 
 ## 8. Physical testing coverage
@@ -363,7 +427,7 @@ temporary directory and never touches a real cartridge or a real save.
 | Controller connect / disconnect | **NOT TESTED on hardware** — the pad was not unplugged during the session; the graceful fallback is unit-tested |
 | Menu interaction | **PARTIAL** — the player was launched, the menu bar created, the title bar observed updating with the link state, the configuration file written and read back, and the window closed cleanly. Individual menu items were not clicked by hand |
 | Window resize / fullscreen | **NOT TESTED by hand** — the scaling arithmetic is implemented and reviewed, but not exercised interactively |
-| Audio output | **NOT TESTED by hand** — the gain path is implemented at the host boundary; no listening test was performed |
+| Audio output | **PARTIAL** — the gain path is implemented at the host boundary and was exercised by the owner, who reported the result as "good enough" after playing the fixed build. The instrumented 420 s run reported 0 dropped and 0 underruns. No waveform capture was taken, and the owner noted the result was acceptable rather than perfect |
 | Link session through the menu | **NOT TESTED** — the link transport itself is covered by the established 18/18 fixture and the bidirectional stress run, but the menu-driven host/join flow was not exercised |
 
 **The controller verification used the player's own input layer.** `tests/host/xinput_probe.c`
@@ -410,6 +474,11 @@ block-execution counts and transport fixtures are machine-checkable and all pass
   device that changes order between sessions may resolve differently.
 * The minimised-window behaviour pauses the console. This is a deliberate choice — a minimised
   window cannot be observed — but it means the guest does not advance while minimised.
+* The audio fix in §5.4 is verified through **host-side** counters: samples dropped by the host,
+  and underruns counted when the guest has not yet produced enough. The waveOut device does not
+  expose its own hardware underrun status, so a device-side underrun cannot be distinguished
+  directly from host queue exhaustion by this measurement alone. Both host-side counters are zero
+  over a 420 s run.
 
 **Decisions requiring owner authorization:**
 
