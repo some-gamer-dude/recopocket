@@ -1,15 +1,13 @@
 # RecoPocket
+<img width="2172" height="724" alt="BANNER" src="https://github.com/user-attachments/assets/d466d96b-acbb-4ba4-b71a-8b7b5d97ab3c" />
 
-RecoPocket is a recompilation framework for the Neo Geo Pocket Color that is backed by extensive
-research, hard documentation, and a high quality project standard. The project does not use an
-emulator as a black box oracle, but rather documentation and hardware schematics as infrastructure.
+RecoPocket is a static recompilation framework for the Neo Geo Pocket Color.
 
-RecoPocket re-implements the TLCS-900/H CPU and the NGPC system layer (interrupt controller, timers,
+The framework re-implements the TLCS-900/H CPU and the NGPC system layer (interrupt controller, timers,
 micro DMA, watchdog, RTC, A/D, video timing, K2GE graphics, T6W28/PSG sound and the Z80 sound CPU) from
 their documentation, and recompiles cartridge software to native code through a static lifter.
 
-**Project ownership and authorship:** the project was conceived, directed and is owned by
-Christian Kincaid. Agent assistance does not confer project authorship or decision authority.
+**Project ownership and authorship:** the project was conceived, directed and is owned by Christian Kincaid. Agent assistance does not confer project authorship or decision authority.
 
 ---
 
@@ -425,7 +423,8 @@ inline above because the cable facts it establishes are load-bearing for this pr
 ---
 
 ## Credits
-
+* **Creator/Project Director/Researcher/Gamer:** Chris Kincaid 
+* **General Code Implementation & Troubleshooting:** Claude Sonnet 5.5, MiniMax-m3.1
 * **Network/serial link engineering framework:** Caio Luders — <https://github.com/caioluders/ngp-link>
   (<https://lude.rs/ngp-link>). The link cable's electrical characteristics, protocol, and physical
   capture are his work; this project implements the console side and inherits those facts.
@@ -437,5 +436,70 @@ inline above because the cable facts it establishes are load-bearing for this pr
 
 ## License
 
-See `LICENSE`. It was authored by the project owner before this repository was initialised; it has
-not been altered here.
+MIT License
+
+Copyright (c) 2026 some dude
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Well, I guess I better say something in light of all this AI user-facing stuff.
+
+I'm just a guy who really loves video games. 
+
+One of the video game consoles I happen to really dig is the Neo Geo Pocket. 
+You may find it humorous (maybe infuriating) to know that I've never owned one. 
+I can't even diff my framework against real hardware; no way to afford that. 
+400MB of old, crusty documentation, fan reverse engineering efforts, and general common sense fuel the project's momentum.
+I always wanted an NGP, but they weren't popular or plentiful where I come from. 
+The games are what got me-- especially CARD FIGHTERS CLASH. 
+The potency of its incredibly economical battle design influences my own projects to this very day. 
+Not to mention the sheer quality of the rest of the library in general. 
+Every game, regardless of my relationship with it, gets treated with special care-- not to worry.
+It's truly a fantastic console, and I'm honored to be able to share this work with others.
+May its hardware and software be appreciated for generations to come.
+
+---
+
+さて、昨今のAIをめぐるさまざまな議論を踏まえて、僕からも少しお話ししておこうと思います。
+
+僕はただ、ゲームが大好きな一人の人間です。
+
+そんな僕が特に気に入っているゲーム機の一つが、ネオジオポケットです。
+
+笑われるかもしれませんし、もしかすると怒られるかもしれませんが、実は僕、一度もネオジオポケットを所有したことがありません。
+
+実機を購入する経済的な余裕もないため、自分のフレームワークと実機の動作を比較検証することすらできません。
+
+400MBにも及ぶ古くて埃をかぶった技術資料、ファンの方々によるリバースエンジニアリングの成果、そしてごく基本的な常識が、このプロジェクトを前に進める原動力となっています。
+
+昔からネオジオポケットが欲しかったのですが、僕の住んでいた地域ではあまり普及しておらず、手に入れる機会もなかなかありませんでした。
+
+僕が惹かれたのは、何よりもそのゲームたちです。特に『カードファイターズクラッシュ』には強く惹かれました。
+
+無駄を極限まで削ぎ落としながらも、非常に奥深い対戦システム。そのゲームデザインは、今でも僕自身の作品に影響を与え続けています。
+
+もちろん、その他のタイトルも含め、ゲームライブラリ全体の質の高さは言うまでもありません。
+
+僕個人の思い入れの有無にかかわらず、すべてのタイトルを一つひとつ大切に、丁寧に扱っていきますので、どうかご安心ください。
+
+本当に素晴らしいゲーム機です。そして、この取り組みを皆さんと共有できることを光栄に思います。
+
+ネオジオポケットというハードウェアと、その素晴らしいゲームたちが、これからも世代を超えて愛され続けますように。
