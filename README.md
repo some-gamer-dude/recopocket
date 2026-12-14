@@ -7,8 +7,6 @@ The framework re-implements the TLCS-900/H CPU and the NGPC system layer (interr
 micro DMA, watchdog, RTC, A/D, video timing, K2GE graphics, T6W28/PSG sound and the Z80 sound CPU) from
 their documentation, and recompiles cartridge software to native code through a static lifter.
 
-**Project ownership and authorship:** the project was conceived, directed and is owned by Christian Kincaid. Agent assistance does not confer project authorship or decision authority.
-
 **Current release:** v0.1.0 — initial public release. See `RELEASE_NOTES_v0.1.0.md` for what
 this release does and does not establish, and `QUICKSTART.md` for the tested build-and-launch
 procedure.
@@ -453,7 +451,7 @@ inline above because the cable facts it establishes are load-bearing for this pr
 
 MIT License
 
-Copyright (c) 2026 some dude
+Copyright (c) 2026 Chris Kincaid
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
