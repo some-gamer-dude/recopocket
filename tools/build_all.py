@@ -92,12 +92,19 @@ def build_player(rom, outdir):
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
     srcs = build_cart(rom, work)
+    # The BIOS must be recompiled to native code as well. Without these blocks the BIOS
+    # runs entirely through the interpreter helper, so the player is not a static
+    # recompilation of the BIOS and reports "blocks off (0 block executions)".
+    bios_srcs = sorted(glob.glob(os.path.join(ROOT, 'build', 'gen_bios', '*.c')))
+    if not bios_srcs:
+        raise SystemExit('No generated BIOS blocks found under build/gen_bios/. '
+                         'Run "python tools/build_all.py bios" first.')
     exe = os.path.join(outdir, os.path.splitext(os.path.basename(rom))[0].replace(' ', '_') + '.exe')
     frontend = ['src/frontend/win32_main.c', 'src/frontend/host_config.c',
                 'src/frontend/host_input.c', 'src/frontend/host_menu.c',
                 'src/frontend/host_save.c']
     libs = WIN_LIBS + ['-lxinput', '-ldinput8', '-lole32', '-lbcrypt'] + LIBS
-    run(BASE + frontend + HW + CORE + srcs + ['-o', exe] + libs + ['-mwindows'])
+    run(BASE + frontend + HW + CORE + bios_srcs + srcs + ['-o', exe] + libs + ['-mwindows'])
     shutil.rmtree(work, ignore_errors=True)
     print('  -> ' + os.path.relpath(exe, ROOT))
 
