@@ -7,7 +7,7 @@ the baseline verifiable on any checkout, on any platform.
 
 Verify with:  python tools/verify_sources.py
 
-generated: 2026-12-14 09:44:53 -0600
+generated: 2026-12-14 09:58:52 -0600
 
 ## production source (src/)
 b3cd2f83a0dba4de  src/core/t900.h
@@ -44,6 +44,7 @@ d37fd330f5dfca03  src/rt/rt_dispatch.c
 69ef507be4a31408  tests/dref.c
 b3ddd185532a5d31  tests/exec2.c
 cfddceb0491cac10  tests/host/host_tests.c
+e631383548ff0785  tests/host/xinput_probe.c
 70d4a888dfc55a7e  tests/hw_test.c
 046dc2626e84dbc3  tests/k2ge_test.c
 29a4da2a995ef852  tests/kat.c
@@ -58,7 +59,7 @@ d20d8c22fddcb5a4  tests/transport/stream_stress.c
 053dd615a7109656  tests/transport/transport_parity.c
 4c62bbe1baa0953d  tests/z80_test.c
 
-Files recorded: 45
+Files recorded: 46
 
 Truncated to 16 hex characters. The canonical hash is the SHA-256 of the
 file contents after folding CRLF to LF.

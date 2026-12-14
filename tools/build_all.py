@@ -122,6 +122,11 @@ def build_tests():
         ('host_tests', ['tests/host/host_tests.c', 'src/frontend/host_config.c',
                         'src/frontend/host_input.c', 'src/frontend/host_save.c'],
          LIBS + ['-lxinput', '-ldinput8', '-lole32', '-lbcrypt', '-luser32']),
+        # Diagnostic probe: reports what the player's own input layer sees, so a
+        # controller can be checked without judging it from gameplay.
+        ('xinput_probe', ['tests/host/xinput_probe.c', 'src/frontend/host_input.c',
+                          'src/frontend/host_config.c'],
+         LIBS + ['-lxinput', '-ldinput8', '-lole32', '-luser32']),
     ]
     for name, srcs, libs in plan:
         exe = os.path.join(out, name + '.exe')

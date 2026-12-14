@@ -391,10 +391,12 @@ deviation from the upstream model — see "Known limitations".
   a guest-side limit and is reported separately from transport loss.
 * The `/RTS` edge buffer holds 64 transitions; exhaustion is explicit, not silent, but a real
   session with more than 64 pending transitions will fail.
-* **The controller support has not been exercised against physical hardware.** No XInput pad,
-  DirectInput pad or arcade stick was attached to the development machine, so those paths are
-  implemented and unit-tested but not validated against a real device. See
-  `docs/engineering/PLAYER_RELEASE_HARDENING_REPORT.md` section 8.
+* **XInput controllers are verified on real hardware; the DirectInput path is not.** An Xbox 360
+  Controller for Windows was used to confirm detection, the D-pad, the A button and clean release.
+  The DirectInput backend is implemented and unit-tested but needs an arcade stick, or a pad XInput
+  does not expose, to be validated. The analog stick, the POV hat and controller disconnection are
+  likewise untested on hardware. See
+  `docs/validation/CONTROLLER_HARDWARE_VERIFICATION.md`.
 * **The control-rebinding dialog shows the current mappings and the binding format; it does not yet
   offer a click-to-bind interface.** Bindings are edited in the configuration file.
 

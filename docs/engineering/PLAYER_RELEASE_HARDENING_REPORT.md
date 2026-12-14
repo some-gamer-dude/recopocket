@@ -355,19 +355,24 @@ temporary directory and never touches a real cartridge or a real save.
 
 | Item | Status |
 |---|---|
-| Physical XInput pad | **NOT TESTED** — no controller was attached to the development machine |
-| Physical DirectInput pad | **NOT TESTED** — no controller was attached |
+| Physical XInput pad | **VERIFIED ON HARDWARE** — Xbox 360 Controller for Windows (`VID_045E&PID_028E`); detection, D-pad, A button and release all confirmed; see `docs/validation/CONTROLLER_HARDWARE_VERIFICATION.md` |
+| Physical DirectInput pad | **NOT TESTED** — the available pad is exposed through XInput; a DirectInput device (an arcade stick, or a pad XInput does not expose) was not available |
 | Arcade stick (DirectInput) | **NOT TESTED** — no device available |
-| Analog deadzone against a real stick | **NOT TESTED** — the deadzone arithmetic is unit-tested, but not against hardware |
-| POV hat on a real device | **NOT TESTED** — the POV decoding is unit-tested at the state level, not against hardware |
-| Controller connect / disconnect | **NOT TESTED on hardware** — the code path is implemented and the graceful fallback is unit-tested |
+| Analog deadzone against a real stick | **NOT TESTED** — the D-pad was used; the stick was not moved during the recorded session |
+| POV hat on a real device | **NOT TESTED** — an Xbox pad exposes the hat as a D-pad, not as a DirectInput POV |
+| Controller connect / disconnect | **NOT TESTED on hardware** — the pad was not unplugged during the session; the graceful fallback is unit-tested |
 | Menu interaction | **PARTIAL** — the player was launched, the menu bar created, the title bar observed updating with the link state, the configuration file written and read back, and the window closed cleanly. Individual menu items were not clicked by hand |
 | Window resize / fullscreen | **NOT TESTED by hand** — the scaling arithmetic is implemented and reviewed, but not exercised interactively |
 | Audio output | **NOT TESTED by hand** — the gain path is implemented at the host boundary; no listening test was performed |
 | Link session through the menu | **NOT TESTED** — the link transport itself is covered by the established 18/18 fixture and the bidirectional stress run, but the menu-driven host/join flow was not exercised |
 
-**The guest-side regression evidence is unaffected by this**: the digests, block-execution counts
-and transport fixtures are machine-checkable and all pass.
+**The controller verification used the player's own input layer.** `tests/host/xinput_probe.c`
+links `src/frontend/host_input.c` directly, so it reports what the player sees rather than a
+parallel implementation of the same logic. The player was running and consuming the same input
+at the time, was confirmed to be advancing, and loaded the real save file.
+
+**The guest-side regression evidence is unaffected by the untested items**: the digests,
+block-execution counts and transport fixtures are machine-checkable and all pass.
 
 ---
 
@@ -386,9 +391,11 @@ and transport fixtures are machine-checkable and all pass.
 
 **Introduced by this work package:**
 
-* **No physical controller was available**, so the XInput and DirectInput paths are implemented and
-  unit-tested but not validated against real hardware. This is the single most important item for
-  the owner to close before a public release.
+* **The DirectInput path has not been exercised against physical hardware.** The available controller
+  is exposed through XInput, which is now verified on hardware. The DirectInput backend is
+  implemented and unit-tested but needs an arcade stick, or a pad XInput does not expose, to be
+  validated. This is the one substantive gap left in the input work. The analog stick, the POV hat
+  and controller disconnection are likewise untested on hardware.
 * The save format changed. Existing headerless saves are still read, and are rewritten in the
   identified format the next time the player saves. A save written by the new player is **not**
   readable by an older player.
