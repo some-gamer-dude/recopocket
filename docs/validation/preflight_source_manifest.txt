@@ -7,7 +7,7 @@ the baseline verifiable on any checkout, on any platform.
 
 Verify with:  python tools/verify_sources.py
 
-generated: 2026-12-14 13:03:02 -0600
+generated: 2026-12-14 13:26:23 -0600
 
 ## production source (src/)
 b3cd2f83a0dba4de  src/core/t900.h
@@ -24,7 +24,7 @@ d23e448497422748  src/frontend/host_input.h
 ce55aca237cb305f  src/frontend/host_save.c
 b8ac82778b20b371  src/frontend/host_save.h
 81afc2e2c1261212  src/frontend/link_tcp.h
-932a13096cf3ac77  src/frontend/win32_main.c
+44e3701e3069dda8  src/frontend/win32_main.c
 d7749714c9a1c347  src/hw/k2ge.c
 d7ec071f7490cc73  src/hw/k2ge.h
 cfb561755038cca1  src/hw/ngpc.c

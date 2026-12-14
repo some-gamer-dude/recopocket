@@ -488,8 +488,9 @@ block-execution counts and transport fixtures are machine-checkable and all pass
 2. **The save-slot policy.** Two players on the same cartridge now take separate slots rather than
    sharing one file. If the owner prefers the shared file, the slot selection should be disabled.
 3. **The controller-mapping UX.** Configuration-file editing versus a click-to-bind dialog.
-4. **The version string** `0.2.0-release-candidate` is a placeholder and should be set to the
-   project's own release numbering.
+4. **The version string.** The placeholder `0.2.0-release-candidate` was replaced with `0.1.0`
+   for the initial public release. The designation was set by the owner's release
+   assignment.
 
 ---
 

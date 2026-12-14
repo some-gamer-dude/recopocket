@@ -42,7 +42,7 @@ extern const rt_block bios_blocks[] __attribute__((weak)); extern const size_t b
 enum { W = 160, H = 152, ABUF = 6, AFRAMES = 960 };
 
 /* Build identification, shown by Help > Version. */
-#define RECO_VERSION "0.2.0-release-candidate"
+#define RECO_VERSION "0.1.0"
 #define RECO_BUILD_DATE __DATE__ " " __TIME__
 
 static uint8_t *load_file(const char *p, size_t *n) {
