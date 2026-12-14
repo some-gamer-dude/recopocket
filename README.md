@@ -7,9 +7,9 @@ The framework re-implements the TLCS-900/H CPU and the NGPC system layer (interr
 micro DMA, watchdog, RTC, A/D, video timing, K2GE graphics, T6W28/PSG sound and the Z80 sound CPU) from
 their documentation, and recompiles cartridge software to native code through a static lifter.
 
-**Current release:** v0.1.0 — initial public release. See `RELEASE_NOTES_v0.1.0.md` for what
-this release does and does not establish, and `QUICKSTART.md` for the tested build-and-launch
-procedure.
+**Current release:** v0.1.0 — initial public release. The release notes and the quick-start
+guide ship inside the release archives; the build-and-launch procedure they describe is the
+one in "Build" and "Running the native player" below.
 
 ---
 
@@ -20,7 +20,7 @@ procedure.
 | TLCS-900/H core, decoder, disassembler, interpreter | Implemented; 145 known-answer vectors, 80 state-count checks, 11 871 execution checks |
 | Static lifter and native block emitter | Implemented; produces one C function per basic block |
 | System layer (IRQ, timers, DMA, watchdog, RTC, A/D, video, K2GE, PSG, Z80) | Implemented; model behaviour covered by the hardware test suite |
-| Native player (Windows, Win32 + waveOut) | Implemented; recompiled cartridges run |
+| Native player (Windows, Win32 + waveOut) | Implemented; recompiled cartridges run; a cartridge-specific player runs by double-clicking it, with the BIOS and cartridge image beside it |
 | Keyboard, XInput and DirectInput input | Implemented; all sources resolve to one guest button mask; the backends are mutually exclusive |
 | Menu, video presentation, audio controls, persistent configuration | Implemented; see "Using the player" |
 | Cartridge save persistence | Implemented; the save is bound to its cartridge and replaced atomically |
@@ -44,7 +44,8 @@ procedure.
 
 ## User-supplied inputs
 
-No game content is stored in this repository. Place your own images where the scripts expect them:
+No game content is stored in this repository. The **build** scripts expect your own images
+here:
 
 ```
 roms/BIOS/[BIOS] SNK Neo Geo Pocket (Japan, Europe) (En,Ja).ngp
@@ -52,6 +53,10 @@ roms/Neo Geo Pocket Color/<cartridge>.ngc
 ```
 
 The scripts glob those two directories and match cartridges by name.
+
+The **player** has no such requirement. It does not care about this layout, or about any
+layout: once it has been built, put the player executable, the BIOS image and the cartridge
+image in one folder, under any names you like, and double-click the executable.
 
 ---
 
@@ -80,6 +85,24 @@ python tools/build_all.py player "Last Blade"  # -> build/player/<cartridge>.exe
 Steps 1 and 2 are required before step 5. Step 2 regenerates the BIOS blocks; step 5 regenerates the
 cartridge's own blocks.
 
+### From source to a playable game
+
+The complete path, for one cartridge:
+
+```bash
+python tools/build_all.py recompiler                 # build the lifter
+python tools/build_all.py bios                        # lift your BIOS to native code
+python tools/build_all.py cart "Last Blade"           # lift your cartridge to native code
+python tools/build_all.py player "Last Blade"         # link it into a player
+```
+
+The last step produces `build/player/<cartridge>.exe`. **Copy that executable, your BIOS image
+and your cartridge image into one folder and double-click the executable.** That is the
+whole workflow: the player finds the two images beside itself and starts the game.
+
+To play a different cartridge, repeat steps 4 and 5 for it. Each cartridge needs its own
+player executable.
+
 **Alternative test build (CMake + Ninja + GCC):**
 
 ```bash
@@ -104,8 +127,42 @@ This reproduces the committed baseline byte for byte on the verified toolchain.
 
 ## Running the native player
 
+A recompiled player is **cartridge-specific**: it contains the native code for one cartridge,
+so it is built once per cartridge. Once built, it is a self-contained player.
+
+### The normal way: double-click it
+
+Put these three files in the same folder:
+
+| File | What it is |
+|---|---|
+| `<cartridge>.exe` | the player you built for this cartridge |
+| your BIOS image (`.ngp`) | the console firmware |
+| your cartridge image (`.ngc`) | the game |
+
+Then **double-click the player**. With no arguments it looks for the `.ngp` and the `.ngc`
+**in the folder it is sitting in** and boots with them. Nothing else is required — no
+shortcut, no command line, no particular folder layout.
+
+The file names do not matter. The player identifies the images by their extension and reads
+their contents; the BIOS file may be called anything at all. The only thing that matters is
+that the BIOS is a real BIOS image and the cartridge is the game the player was built for.
+
+The save file is written **next to the cartridge image**, so keep the three files together
+and the save stays with them.
+
+### The command line
+
+The BIOS and cartridge may also be given explicitly, in any order relative to the options:
+
 ```bash
 build/player/<cartridge>.exe "roms/BIOS/<bios>.ngp" "roms/Neo Geo Pocket Color/<cartridge>.ngc"
+```
+
+Options may appear before, between or after the file arguments; the order does not matter:
+
+```bash
+build/player/<cartridge>.exe --frames 300 "roms/BIOS/<bios>.ngp" "roms/Neo Geo Pocket Color/<cartridge>.ngc"
 ```
 
 Options: `--scale N`, `--frames N` (headless smoke run), `--interp` (interpreter instead of native
@@ -131,7 +188,8 @@ the guest's own rate.
 
 ## Using the player
 
-Launch it with the BIOS and the cartridge you want to play:
+Double-click the player in the folder holding the BIOS and the cartridge, or launch it from
+a shell:
 
 ```bash
 build/player/<cartridge>.exe "roms/BIOS/<bios>.ngp" "roms/Neo Geo Pocket Color/<cartridge>.ngc"
@@ -215,6 +273,10 @@ A cartridge's save is written next to the cartridge image:
 <rom path>.sav
 ```
 
+Because the save belongs to the cartridge image and not to the player, it follows the image
+wherever you put it. If you keep the player, the BIOS and the cartridge in one folder, the
+save stays with them and is found on the next launch.
+
 The ROM image itself is **never** modified. The save file carries a small header identifying the
 cartridge it belongs to (its size and SHA-256), so a save from a different cartridge is refused
 rather than applied. The file is written to a temporary file and then renamed over the live save,
@@ -233,12 +295,17 @@ Use **Link ▸ Host session** on one instance and **Link ▸ Join session** on t
 and port come from `link_host` and `link_port` in the configuration file. The title bar shows the
 live connection state.
 
-The established command-line workflows are unchanged and still work:
+Two instances of the player can be started the same way as one: double-click each copy, or
+run each with its own `--link-listen` / `--link-connect` argument:
 
 ```bash
-build/player/<cartridge>.exe <bios> <rom> --link-listen 4444
-build/player/<cartridge>.exe <bios> <rom> --link-connect 127.0.0.1:4444
+build/player/<cartridge>.exe --link-listen 4444
+build/player/<cartridge>.exe --link-connect 127.0.0.1:4444
 ```
+
+Both forms are equivalent. With the link options alone, the player still finds its BIOS and
+cartridge image beside its own executable, so each instance needs its own folder holding the
+player, the BIOS and the cartridge.
 
 The test aids `LINK_DELAY_MS`, `LINK_JITTER_MS`, `LINK_DROP_N`, `LINK_RTS` and `LINK_TRACE` are
 unchanged.
