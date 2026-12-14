@@ -21,6 +21,9 @@ Christian Kincaid. Agent assistance does not confer project authorship or decisi
 | Static lifter and native block emitter | Implemented; produces one C function per basic block |
 | System layer (IRQ, timers, DMA, watchdog, RTC, A/D, video, K2GE, PSG, Z80) | Implemented; model behaviour covered by the hardware test suite |
 | Native player (Windows, Win32 + waveOut) | Implemented; recompiled cartridges run |
+| Keyboard, XInput and DirectInput input | Implemented; all sources resolve to one guest button mask; the backends are mutually exclusive |
+| Menu, video presentation, audio controls, persistent configuration | Implemented; see "Using the player" |
+| Cartridge save persistence | Implemented; the save is bound to its cartridge and replaced atomically |
 | Link transport (TCP cable between two instances) | Hardened in RP-WP02; 18/18 transport fixtures pass; ordered streams verified bidirectionally under real socket backpressure |
 | Link cable electrical and protocol facts | Inherited from published physical capture; see "Link cable evidence" |
 | Hardware conformance of the RecoPocket model itself | **Not established.** See "Known limitations". |
@@ -118,6 +121,133 @@ actually changed.
 
 ---
 
+## Using the player
+
+Launch it with the BIOS and the cartridge you want to play:
+
+```bash
+build/player/<cartridge>.exe "roms/BIOS/<bios>.ngp" "roms/Neo Geo Pocket Color/<cartridge>.ngc"
+```
+
+Everything else has a sensible default. On the first run the player creates a configuration file
+and you do not need to touch it.
+
+### The menu bar
+
+| Menu | What it offers |
+|---|---|
+| **File** | Exit |
+| **Video** | Window scale (1×–6×), Fullscreen (F11), Integer scaling, Aspect-ratio preservation |
+| **Audio** | Volume (0–100 %), Mute |
+| **Input** | Controller backend (Automatic / XInput / DirectInput / Keyboard only), Configure controls, Restore default mappings |
+| **Link** | Host session, Join session, Disconnect — the connection state is shown in the title bar |
+| **Help** | Controls, Version and build information, About |
+
+The window title always shows the current link state: `idle`, `connected`,
+`connected (backpressured)`, `closed` or `failed`.
+
+### Controls
+
+| Input | Action |
+|---|---|
+| Arrow keys | D-pad |
+| `Z` | A button |
+| `X` | B button |
+| `Enter` | Option |
+| `P` | Power button (held automatically for the first 40 frames) |
+| `F5` | Reset the console |
+| `F11` | Fullscreen |
+| `[` / `]` | Volume down / up |
+| `Esc` | Quit |
+
+**Controllers.** XInput and DirectInput pads are detected automatically. The D-pad or the left
+analog stick moves the D-pad; `A` maps to the A button, `B` to the B button, and `START` to Option.
+The keyboard always works, whether or not a controller is present.
+
+To avoid a controller driving the guest twice when it is exposed through both interfaces, the
+backends are **mutually exclusive** rather than combined: *Automatic* prefers XInput, then
+DirectInput, then the keyboard. Choosing a backend explicitly disables the others.
+
+### Configuration
+
+The player reads and writes:
+
+```
+%APPDATA%\RecoPocket\recopocket.cfg
+```
+
+It is a plain `key = value` file. The player creates it on exit, and reads it on the next launch.
+**Delete the file to restore factory defaults.** Malformed entries are reported and skipped; the
+affected setting keeps its default, and the rest of the file is still applied.
+
+| Key | Meaning |
+|---|---|
+| `scale_mode` | `0` = integer scaling, `1` = aspect-ratio preservation |
+| `scale` | integer scale factor, 1–16 |
+| `fullscreen` | 0 or 1 |
+| `window_width`, `window_height` | saved window size; `0` = use the default |
+| `volume` | 0–100 |
+| `muted` | 0 or 1 |
+| `input_backend` | `auto`, `xinput`, `directinput` or `keyboard` |
+| `deadzone` | analog deadzone, 0–100 % |
+| `input_device` | device index, `-1` = the first available |
+| `key_up`, `key_down`, `key_left`, `key_right`, `key_a`, `key_b`, `key_option` | keyboard bindings, as a virtual-key code |
+| `pad_up`, `pad_down`, … | controller bindings, as a button index |
+| `link_host`, `link_port` | address and port used by the link menu |
+
+A binding may carry an explicit source, for example `key_a = kbd:90` or `pad_up = dinput:0`.
+The XInput binding index is the button bit position (`A`=12, `B`=13, `X`=14, `START`=7, D-pad=0–3);
+the DirectInput binding index is the 0-based button offset.
+
+### Save data
+
+A cartridge's save is written next to the cartridge image:
+
+```
+<rom path>.sav
+```
+
+The ROM image itself is **never** modified. The save file carries a small header identifying the
+cartridge it belongs to (its size and SHA-256), so a save from a different cartridge is refused
+rather than applied. The file is written to a temporary file and then renamed over the live save,
+so a failed or interrupted write leaves the previous valid save intact.
+
+Two instances playing the same cartridge take **separate save slots** (`<rom>.sav`, `<rom>.sav.2`, …)
+so that they cannot overwrite one another's progress. Use `--save-slot N` to choose a slot
+explicitly.
+
+Saves written by earlier versions of the player (a bare copy of the cartridge image) are still
+accepted, and are rewritten in the current format the next time the player saves.
+
+### Link play
+
+Use **Link ▸ Host session** on one instance and **Link ▸ Join session** on the other. The address
+and port come from `link_host` and `link_port` in the configuration file. The title bar shows the
+live connection state.
+
+The established command-line workflows are unchanged and still work:
+
+```bash
+build/player/<cartridge>.exe <bios> <rom> --link-listen 4444
+build/player/<cartridge>.exe <bios> <rom> --link-connect 127.0.0.1:4444
+```
+
+The test aids `LINK_DELAY_MS`, `LINK_JITTER_MS`, `LINK_DROP_N`, `LINK_RTS` and `LINK_TRACE` are
+unchanged.
+
+**A successful connection does not establish successful linked gameplay.** Link *availability* is
+not link *compatibility*; see the "Known limitations" section below.
+
+### Diagnostics
+
+Problems are reported with a short message, and the technical detail is written to:
+
+```
+%APPDATA%\RecoPocket\player.log
+```
+
+---
+
 ## Running the tests
 
 ```bash
@@ -137,8 +267,9 @@ cd build/tests
 | `k2ge_test` | 41 checks, 0 failures |
 | `z80_test` | 73 checks, 0 failures |
 | `psg_test` | 24 checks, 0 failures |
+| `host_tests` | **119 checks, 0 failures** (configuration, save persistence, input mapping) |
 
-`ctest` runs the nine registered tests and must report 9/9.
+`ctest` runs the ten registered tests and must report 10/10.
 
 **Link-transport tests** (plan Stage 2 / RP-WP02):
 
@@ -262,6 +393,12 @@ deviation from the upstream model — see "Known limitations".
   a guest-side limit and is reported separately from transport loss.
 * The `/RTS` edge buffer holds 64 transitions; exhaustion is explicit, not silent, but a real
   session with more than 64 pending transitions will fail.
+* **The controller support has not been exercised against physical hardware.** No XInput pad,
+  DirectInput pad or arcade stick was attached to the development machine, so those paths are
+  implemented and unit-tested but not validated against a real device. See
+  `docs/engineering/PLAYER_RELEASE_HARDENING_REPORT.md` section 8.
+* **The control-rebinding dialog shows the current mappings and the binding format; it does not yet
+  offer a click-to-bind interface.** Bindings are edited in the configuration file.
 
 ---
 
@@ -276,6 +413,8 @@ deviation from the upstream model — see "Known limitations".
 | `docs/engineering/RP_WP02_COMPLETION_REPORT.md` | The RP-WP02 transport hardening implementation |
 | `docs/engineering/RP_WP02_ACCEPTANCE_CORRECTIONS.md` | The acceptance corrections, including the 232-byte reconciliation and the bidirectional stress evidence |
 | `docs/engineering/REPOSITORY_INITIALIZATION_REPORT.md` | How this baseline was established and verified |
+| `docs/engineering/PLAYER_HARDENING_REQUIREMENTS.md` | The requirement inventory for the player hardening work: what already existed, what was deficient, what changed |
+| `docs/engineering/PLAYER_RELEASE_HARDENING_REPORT.md` | The player hardening report: implementation status, evidence, regression results and the physical testing coverage |
 | `docs/validation/` | Recorded manifests and fixture results (baseline, preflight, parity, stress) |
 
 Third-party reference material (manufacturer datasheets, the community developer reference, the NGPC

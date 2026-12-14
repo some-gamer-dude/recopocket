@@ -308,7 +308,7 @@ The established matrix was reproduced unchanged against the final candidate.
 | `k2ge_test` | 41 checks / 0 failures | **41 / 0** |
 | `z80_test` | 73 checks / 0 failures | **73 / 0** |
 | `psg_test` | 24 checks / 0 failures | **24 / 0** |
-| `host_tests` | (new) | **114 checks / 0 failures** |
+| `host_tests` | (new) | **119 checks / 0 failures** |
 | `ctest` | 9/9 | **10/10** (the established 9 plus the new host test) |
 | RP-WP02 transport parity | 18/18 | **18/18** |
 | `stream_stress` | PASS | **PASS** — the ordered wire stream equals the submitted stream byte for byte |
@@ -341,7 +341,7 @@ No `.bad` or `.tmp` files remain outside `build/`.
 
 ## 7. New host-side test results
 
-`tests/host/host_tests.c` — **114 checks, 0 failures**. It uses only disposable files under a
+`tests/host/host_tests.c` — **119 checks, 0 failures**. It uses only disposable files under a
 temporary directory and never touches a real cartridge or a real save.
 
 | Area | Coverage |
@@ -434,6 +434,7 @@ their integration and their tests can be reviewed independently.
 | Malformed entries | ten kinds of bad input; each is reported, skipped, and the default retained; a valid entry *after* the bad ones is still applied |
 | Missing configuration | not an error; the defaults are used |
 | Section headers | a saved configuration loads with zero warnings |
+| Configuration path override | `--config` reads and writes the named file and leaves the default location alone |
 | Save round trip | write then load; the payload is byte-identical |
 | Save cartridge binding | a save for a different cartridge is refused |
 | Legacy save | the headerless format is accepted; a wrong-length legacy save is not |
@@ -463,6 +464,12 @@ The `BCrypt` hash-object buffer was freed before the hash was finished, which ma
 operation fail with `STATUS_INVALID_HANDLE`; and the save-header validator re-read the header from
 a position that had already consumed the magic bytes, so every load was rejected. Both were caught
 by the fixture rather than by reading the code.
+
+**5.8 `--config` was parsed but never applied.**
+The option was accepted on the command line and then ignored, so the player always used the default
+configuration file. Found by checking the documented options against the source rather than by
+assuming the parser was wired up. `host_config_set_path()` was added and is now covered by the
+fixture.
 
 
 The backends are **mutually exclusive**, not merged. `auto` selects XInput if a pad is present, else

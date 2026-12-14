@@ -330,6 +330,29 @@ static void test_input_no_controller(void) {
   host_input_shutdown();
 }
 
+static void test_config_override_path(void) {
+  /* --config must be honoured: the module reads and writes the named file, and the
+   * default location is left alone. */
+  char custom[MAX_PATH];
+  path_in("custom.cfg", custom, sizeof custom);
+  host_config_set_path(custom);
+
+  host_config c;
+  host_config_defaults(&c);
+  c.volume = 33;
+  CHECK(host_config_save(&c) == 0);
+  CHECK(strcmp(host_config_path(), custom) == 0);
+
+  host_config d;
+  int warns = host_config_load(&d);
+  CHECK(warns == 0);
+  CHECK(d.volume == 33);
+
+  /* Restore the default location for the remaining tests. */
+  host_config_set_path(NULL);
+  CHECK(strstr(host_config_path(), "recopocket.cfg") != NULL);
+}
+
 int main(void) {
   make_temp_dir();
   set_appdata();
@@ -339,6 +362,7 @@ int main(void) {
   test_config_malformed();
   test_config_missing_file();
   test_config_sections();
+  test_config_override_path();
 
   test_save_roundtrip();
   test_save_write_preserves_previous();

@@ -7,7 +7,7 @@ the baseline verifiable on any checkout, on any platform.
 
 Verify with:  python tools/verify_sources.py
 
-generated: 2026-12-14 09:37:53 -0600
+generated: 2026-12-14 09:44:53 -0600
 
 ## production source (src/)
 b3cd2f83a0dba4de  src/core/t900.h
@@ -15,8 +15,8 @@ b3cd2f83a0dba4de  src/core/t900.h
 1f49f107038f97f8  src/core/t900_decode.c
 4fea52c66f283678  src/core/t900_disasm.c
 8fb1ab864189aeca  src/core/t900_exec.c
-df8a4a366a404094  src/frontend/host_config.c
-b7f5728f611309e1  src/frontend/host_config.h
+d0f02adabf555cac  src/frontend/host_config.c
+39ca1b661adf6296  src/frontend/host_config.h
 ae80532bc70bc347  src/frontend/host_input.c
 d23e448497422748  src/frontend/host_input.h
 4adac4c10b4ffd4c  src/frontend/host_menu.c
@@ -24,7 +24,7 @@ d23e448497422748  src/frontend/host_input.h
 ce55aca237cb305f  src/frontend/host_save.c
 b8ac82778b20b371  src/frontend/host_save.h
 81afc2e2c1261212  src/frontend/link_tcp.h
-1fb16f490e5b9790  src/frontend/win32_main.c
+e07d96bfdfbca17f  src/frontend/win32_main.c
 d7749714c9a1c347  src/hw/k2ge.c
 d7ec071f7490cc73  src/hw/k2ge.h
 cfb561755038cca1  src/hw/ngpc.c
@@ -43,7 +43,7 @@ d37fd330f5dfca03  src/rt/rt_dispatch.c
 6039616ee84dcb4e  tests/cyc.c
 69ef507be4a31408  tests/dref.c
 b3ddd185532a5d31  tests/exec2.c
-d28ecf30c6b31b86  tests/host/host_tests.c
+cfddceb0491cac10  tests/host/host_tests.c
 70d4a888dfc55a7e  tests/hw_test.c
 046dc2626e84dbc3  tests/k2ge_test.c
 29a4da2a995ef852  tests/kat.c

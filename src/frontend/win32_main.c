@@ -434,6 +434,7 @@ int main(int argc, char **argv) {
 
   /* ---- configuration ---- */
   g_headless = (frames > 0);
+  if (config_path) host_config_set_path(config_path);
   if (use_config) {
     int warns = host_config_load(&g_cfg);
     for (int i = 0; i < warns; i++) {

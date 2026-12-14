@@ -25,6 +25,17 @@ const char *host_config_warning(int i) { return (i >= 0 && i < g_nwarn) ? g_warn
 
 /* ---- path ---- */
 static char g_path[MAX_PATH];
+static char g_override[MAX_PATH];
+
+void host_config_set_path(const char *path) {
+  if (path && *path) {
+    snprintf(g_override, sizeof g_override, "%s", path);
+    snprintf(g_path, sizeof g_path, "%s", path);
+  } else {
+    g_override[0] = 0;
+    g_path[0] = 0;                 /* recomputed on the next request */
+  }
+}
 
 const char *host_config_path(void) {
   if (g_path[0]) return g_path;

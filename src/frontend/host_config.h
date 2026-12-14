@@ -80,6 +80,11 @@ int  host_config_save(const host_config *cfg);
 /* Full path of the configuration file (for display in diagnostics). */
 const char *host_config_path(void);
 
+/* Overrides the configuration file path. Passing NULL restores the default location
+ * (%APPDATA%\RecoPocket\recopocket.cfg). Must be called before host_config_load or
+ * host_config_save. */
+void host_config_set_path(const char *path);
+
 /* Number of warnings raised by the last load (for the diagnostics log). */
 int  host_config_warnings(void);
 
