@@ -149,22 +149,115 @@ static HWAVEOUT g_wo; static unsigned long long g_aq_frames, g_adrop_frames; sta
 static WAVEHDR g_hdr[ABUF];
 static int16_t g_abuf[ABUF][AFRAMES * 2];
 
+/* The number of audio frames one guest video frame produces: LINE_FC*LINES_TOTAL fc ticks
+ * at one sample per 128 fc ticks. This is NOT a whole number (800.6641), so the host must
+ * carry the fractional remainder across frame boundaries. */
+#define AUDIO_PER_VIDEO_FRAME ((double)(LINE_FC * LINES_TOTAL) / 128.0)
+
+/* Staging FIFO: audio taken from the guest but not yet handed to the sound device.
+ *
+ * The guest produces audio in fractional video-frame amounts while the host device
+ * consumes it in fixed 960-frame buffers. The FIFO sits between the two so that neither
+ * side has to match the other's granularity. It is sized to hold several host buffers
+ * so a momentary device delay cannot overflow it. */
+#define AFIFO_FRAMES (8 * AFRAMES)
+static int16_t g_afifo[AFIFO_FRAMES * 2];
+static size_t g_afifo_w, g_afifo_r;            /* monotonic write/read frame counters */
+static double g_audio_owed;                 /* audio frames owed to the host, including the fraction */
+
 static int audio_open(void) {
   WAVEFORMATEX f = { WAVE_FORMAT_PCM, 2, 48000, 48000 * 4, 4, 16, 0 };
   if (waveOutOpen(&g_wo, WAVE_MAPPER, &f, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return 0;
   for (int i = 0; i < ABUF; i++) { memset(&g_hdr[i], 0, sizeof g_hdr[i]); g_hdr[i].lpData = (LPSTR)g_abuf[i]; g_hdr[i].dwBufferLength = AFRAMES * 4; waveOutPrepareHeader(g_wo, &g_hdr[i], sizeof g_hdr[i]); g_hdr[i].dwFlags |= WHDR_DONE; }
   return 1;
 }
-static void audio_pump(void) {
+
+/* Accounts for the audio one guest video frame just produced. */
+static void audio_account_frame(void) { g_audio_owed += AUDIO_PER_VIDEO_FRAME; }
+
+/* Number of frames currently held in the staging FIFO. */
+static size_t audio_fifo_count(void) { return g_afifo_w - g_afifo_r; }
+
+/* Moves up to `want` frames from the guest ring into the staging FIFO, taking only what
+ * the guest has actually produced and what the FIFO has room for.
+ *
+ * The guest is drained at exactly its own production rate: g_audio_owed accumulates one
+ * video frame's worth of production per guest frame, and the fractional remainder is
+ * carried across frame boundaries. Nothing is discarded here, so nothing is lost. */
+static void audio_fill_fifo(void) {
+  size_t whole = (size_t)g_audio_owed;              /* whole frames owed */
+  double frac = g_audio_owed - (double)whole;        /* fraction carried forward */
+  size_t room = AFIFO_FRAMES - audio_fifo_count();
+  if (!whole) { g_audio_owed = frac; return; }
+  if (whole > room) whole = room;
   size_t avail = ngpc_audio_available();
-  if (avail > 8 * AFRAMES) { static int16_t junk[AFRAMES * 2]; while (ngpc_audio_available() > 3 * AFRAMES) { ngpc_audio_read(junk, AFRAMES); g_adrop_frames += AFRAMES; } }   /* producing faster than playback: drop the oldest */
-  for (int i = 0; i < ABUF; i++) {
-    if (!(g_hdr[i].dwFlags & WHDR_DONE)) continue;
-    if (ngpc_audio_available() < AFRAMES) break;
-    ngpc_audio_read(g_abuf[i], AFRAMES);
-    g_hdr[i].dwFlags &= ~WHDR_DONE;
-    waveOutWrite(g_wo, &g_hdr[i], sizeof g_hdr[i]); g_aq_frames += AFRAMES;
+  if (!avail) { g_audio_owed = frac + (double)whole; return; }   /* guest has not produced yet */
+  if (whole > avail) whole = avail;
+  size_t got = 0;
+  if (whole) {
+    /* The FIFO is a ring: a write may wrap past the end of the array, so it is split. */
+    size_t start = g_afifo_w % AFIFO_FRAMES;
+    size_t first = AFIFO_FRAMES - start; if (first > whole) first = whole;
+    got = ngpc_audio_read(g_afifo + start * 2, first);
+    if (got < first) { g_afifo_w += got; g_audio_owed = frac + (double)(whole - got); return; }
+    size_t second = whole - first;
+    if (second) {
+      size_t got2 = ngpc_audio_read(g_afifo, second);
+      got += got2;
+    }
   }
+  g_afifo_w += got;
+  g_audio_owed = frac + (double)(whole - got);
+}
+
+/* Hands staged audio to the sound device. A host buffer is filled only from the FIFO,
+ * and only when the device has released it. */
+static void audio_submit(void) {
+  while (audio_fifo_count() >= AFRAMES) {
+    int free_buf = -1;
+    for (int i = 0; i < ABUF; i++) {
+      if (g_hdr[i].dwFlags & WHDR_DONE) { free_buf = i; break; }
+    }
+    if (free_buf < 0) break;                  /* every buffer is owned by the device: wait */
+
+    /* Copy a full buffer's worth out of the FIFO. */
+    for (int i = 0; i < AFRAMES; i++) {
+      size_t src = (g_afifo_r + i) % AFIFO_FRAMES;
+      g_abuf[free_buf][i * 2]     = g_afifo[src * 2];
+      g_abuf[free_buf][i * 2 + 1] = g_afifo[src * 2 + 1];
+    }
+    g_afifo_r += AFRAMES;
+
+    g_hdr[free_buf].dwFlags &= ~WHDR_DONE;
+    MMRESULT mr = waveOutWrite(g_wo, &g_hdr[free_buf], sizeof g_hdr[free_buf]);
+    if (mr != MMSYSERR_NOERROR) {
+      g_aunder++;
+      g_hdr[free_buf].dwFlags |= WHDR_DONE;
+      break;
+    }
+    g_aq_frames += AFRAMES;
+  }
+}
+
+static void audio_pump(void) {
+  if (!g_wo) return;
+
+  /* Overflow guard. The guest ring holds 16384 frames and the staging FIFO holds
+   * AFIFO_FRAMES, so together they buffer ~0.5 s of audio. If the FIFO is full and the
+   * guest is still producing, the excess has nowhere to go: the guest ring would
+   * overflow and silently discard its oldest samples. The excess is discarded here
+   * instead, and counted so the loss is always visible in the report. */
+  if (audio_fifo_count() >= AFIFO_FRAMES) {
+    size_t avail = ngpc_audio_available();
+    const size_t GUARD = 8 * AFRAMES;
+    if (avail > GUARD) {
+      static int16_t junk[AFRAMES * 2];
+      while (ngpc_audio_available() > GUARD) { ngpc_audio_read(junk, AFRAMES); g_adrop_frames += AFRAMES; }
+    }
+  }
+
+  audio_fill_fifo();
+  audio_submit();
 }
 
 /* The host applies the volume and mute state at the presentation boundary only. The
@@ -363,7 +456,18 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
 }
 
 /* ---- frame ---- */
-static int g_since_reset; static unsigned g_paced_frames; static double g_hz = 60.0;   /* output frame rate; default locked at 60 Hz (--hz N to change) */
+/* The guest's true frame rate, derived from the documented clock: FC_HZ over one frame of
+ * LINE_FC * LINES_TOTAL ticks.
+ *
+ * The host MUST pace the guest at exactly this rate. If it paces faster, the guest
+ * produces audio faster than the sound device consumes it and the surplus accumulates in
+ * the PSG ring until the host has to discard a burst of samples, which is audible as a
+ * musical hitch. The player used to pace at a flat 60 Hz, which is 0.083 % fast against
+ * the guest's real 59.95023662 Hz; that surplus reaches the drop threshold in about
+ * 5.7 minutes of continuous playback. */
+#define GUEST_FRAME_HZ ((double)FC_HZ / ((double)LINE_FC * (double)LINES_TOTAL))
+
+static int g_since_reset; static unsigned g_paced_frames; static double g_hz = GUEST_FRAME_HZ;   /* output frame rate; the guest's true rate by default (--hz N to override) */
 static void run_frame(uint8_t keys) {
   int power = g_power || (g_since_reset >= 3 && g_since_reset < 43);     /* power-on: the console starts with the power button pressed for 40 frames */
   for (int s = 0; s < (int)LINES_TOTAL; s++) { if ((s & 15) == 0) link_poll(); ngpc_set_buttons(keys, power); ngpc_run(LINE_FC); }
@@ -389,7 +493,7 @@ static void print_usage(const char *exe) {
     "  --scale N           window scale, 1..16 (default 4)\n"
     "  --frames N          run N frames without a window (smoke test)\n"
     "  --interp            use the interpreter instead of recompiled blocks\n"
-    "  --hz N              output frame rate, 1..240 (default 60)\n"
+    "  --hz N              output frame rate, 1..240 (default: the guest's own rate, 59.9502)\n"
     "  --run-seconds N     run for N seconds then exit\n"
     "  --link-listen PORT  host a link session on PORT\n"
     "  --link-connect H:P  join a link session\n"
@@ -548,7 +652,7 @@ int main(int argc, char **argv) {
 
   timeBeginPeriod(1);
   LARGE_INTEGER fq, t0; QueryPerformanceFrequency(&fq); QueryPerformanceCounter(&t0);
-  if (g_hz < 1.0 || g_hz > 240.0) g_hz = 60.0;
+  if (g_hz < 1.0 || g_hz > 240.0) g_hz = GUEST_FRAME_HZ;
   double frame_s = 1.0 / g_hz, next = 0;
   int last_link_state = -1;
 
@@ -586,6 +690,7 @@ int main(int argc, char **argv) {
       if (now >= next) {
         host_input_state st = host_input_poll();
         run_frame(st.buttons);
+        if (have_audio) audio_account_frame();   /* the guest produced this frame's audio */
         g_paced_frames++;
         next += frame_s;
         if (have_audio) audio_pump();
@@ -600,7 +705,7 @@ int main(int argc, char **argv) {
   }
   timeEndPeriod(1);
   { LARGE_INTEGER te; QueryPerformanceCounter(&te); double el = (double)(te.QuadPart - t0.QuadPart) / (double)fq.QuadPart; if (run_seconds > 0) printf("paced run: %u frames in %.3f s = %.3f Hz\n", g_paced_frames, el, g_paced_frames / el); }
-  if (have_audio && run_seconds > 0) { MMTIME mt; memset(&mt, 0, sizeof mt); mt.wType = TIME_SAMPLES; waveOutGetPosition(g_wo, &mt, sizeof mt); printf("audio: %llu frames queued (%.2f s), %llu dropped (%.3f s), device played %lu samples (%.2f s)\n", g_aq_frames, g_aq_frames / 48000.0, g_adrop_frames, g_adrop_frames / 48000.0, (unsigned long)mt.u.sample, mt.u.sample / 48000.0); }
+  if (have_audio && run_seconds > 0) { MMTIME mt; memset(&mt, 0, sizeof mt); mt.wType = TIME_SAMPLES; waveOutGetPosition(g_wo, &mt, sizeof mt); printf("audio: %llu frames queued (%.3f s), %llu dropped (%.3f s), %u underruns, device played %lu samples (%.2f s)\n", g_aq_frames, g_aq_frames / 48000.0, g_adrop_frames, g_adrop_frames / 48000.0, g_aunder, (unsigned long)mt.u.sample, mt.u.sample / 48000.0); }
   if (have_audio) { waveOutReset(g_wo); for (int i = 0; i < ABUF; i++) waveOutUnprepareHeader(g_wo, &g_hdr[i], sizeof g_hdr[i]); waveOutClose(g_wo); }
   host_input_shutdown();
   save_flash();

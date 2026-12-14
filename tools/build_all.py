@@ -117,6 +117,9 @@ def build_tests():
         ('k2ge_test', ['tests/k2ge_test.c'] + CORE + HW, LIBS),
         ('z80_test', ['tests/z80_test.c', 'src/hw/z80.c'], LIBS),
         ('psg_test', ['tests/psg_test.c', 'src/hw/psg.c'], LIBS),
+        # Audio pacing invariant: the host must pace the guest at the guest's own frame
+        # rate so that audio production exactly matches audio consumption.
+        ('audio_pacing_test', ['tests/host/audio_pacing_test.c'], LIBS),
         # Host-side player hardening fixture: configuration, save persistence and
         # the input mapping layer. Needs the Windows input and crypto libraries.
         ('host_tests', ['tests/host/host_tests.c', 'src/frontend/host_config.c',

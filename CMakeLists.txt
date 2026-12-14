@@ -47,6 +47,15 @@ target_include_directories(psg_test PRIVATE src/hw)
 target_link_libraries(psg_test m)
 add_test(NAME psg_test COMMAND psg_test)
 
+# Audio pacing invariant. The host must pace the guest at the guest's own frame rate so
+# that audio production exactly matches audio consumption; otherwise the surplus
+# accumulates and the host eventually discards a burst of samples, which is audible as a
+# hitch. The fixture checks the arithmetic only and needs no cartridge.
+add_executable(audio_pacing_test tests/host/audio_pacing_test.c)
+target_include_directories(audio_pacing_test PRIVATE src/hw src/core)
+target_link_libraries(audio_pacing_test m)
+add_test(NAME audio_pacing_test COMMAND audio_pacing_test)
+
 if(WIN32)
   # Host-side player hardening fixture: configuration, save persistence and the input
   # mapping layer. It uses only disposable files under the temporary directory.
