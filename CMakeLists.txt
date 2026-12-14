@@ -48,9 +48,19 @@ target_link_libraries(psg_test m)
 add_test(NAME psg_test COMMAND psg_test)
 
 if(WIN32)
-  add_executable(recopocket WIN32 src/frontend/win32_main.c)
-  target_include_directories(recopocket PRIVATE src/frontend)
-  target_link_libraries(recopocket hw gdi32 user32 winmm ws2_32)
+  # Host-side player hardening fixture: configuration, save persistence and the input
+  # mapping layer. It uses only disposable files under the temporary directory.
+  add_executable(host_tests tests/host/host_tests.c
+                 src/frontend/host_config.c src/frontend/host_input.c src/frontend/host_save.c)
+  target_include_directories(host_tests PRIVATE src/frontend src/hw src/core)
+  target_link_libraries(host_tests xinput dinput8 ole32 bcrypt user32 m)
+  add_test(NAME host_tests COMMAND host_tests)
+
+  add_executable(recopocket WIN32 src/frontend/win32_main.c
+                 src/frontend/host_config.c src/frontend/host_input.c
+                 src/frontend/host_menu.c src/frontend/host_save.c)
+  target_include_directories(recopocket PRIVATE src/frontend src/hw src/core)
+  target_link_libraries(recopocket hw gdi32 user32 winmm ws2_32 xinput dinput8 ole32 bcrypt)
   add_executable(link_nav tools/link_nav.c)
   target_include_directories(link_nav PRIVATE src/frontend)
   target_link_libraries(link_nav hw ws2_32 winmm)

@@ -93,8 +93,11 @@ def build_player(rom, outdir):
     os.makedirs(work)
     srcs = build_cart(rom, work)
     exe = os.path.join(outdir, os.path.splitext(os.path.basename(rom))[0].replace(' ', '_') + '.exe')
-    run(BASE + ['src/frontend/win32_main.c'] + HW + CORE + srcs +
-        ['-o', exe] + WIN_LIBS + LIBS + ['-mwindows'])
+    frontend = ['src/frontend/win32_main.c', 'src/frontend/host_config.c',
+                'src/frontend/host_input.c', 'src/frontend/host_menu.c',
+                'src/frontend/host_save.c']
+    libs = WIN_LIBS + ['-lxinput', '-ldinput8', '-lole32', '-lbcrypt'] + LIBS
+    run(BASE + frontend + HW + CORE + srcs + ['-o', exe] + libs + ['-mwindows'])
     shutil.rmtree(work, ignore_errors=True)
     print('  -> ' + os.path.relpath(exe, ROOT))
 
@@ -114,6 +117,11 @@ def build_tests():
         ('k2ge_test', ['tests/k2ge_test.c'] + CORE + HW, LIBS),
         ('z80_test', ['tests/z80_test.c', 'src/hw/z80.c'], LIBS),
         ('psg_test', ['tests/psg_test.c', 'src/hw/psg.c'], LIBS),
+        # Host-side player hardening fixture: configuration, save persistence and
+        # the input mapping layer. Needs the Windows input and crypto libraries.
+        ('host_tests', ['tests/host/host_tests.c', 'src/frontend/host_config.c',
+                        'src/frontend/host_input.c', 'src/frontend/host_save.c'],
+         LIBS + ['-lxinput', '-ldinput8', '-lole32', '-lbcrypt', '-luser32']),
     ]
     for name, srcs, libs in plan:
         exe = os.path.join(out, name + '.exe')
