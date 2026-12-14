@@ -22,7 +22,8 @@ Christian Kincaid. Agent assistance does not confer project authorship or decisi
 | System layer (IRQ, timers, DMA, watchdog, RTC, A/D, video, K2GE, PSG, Z80) | Implemented; model behaviour covered by the hardware test suite |
 | Native player (Windows, Win32 + waveOut) | Implemented; recompiled cartridges run |
 | Link transport (TCP cable between two instances) | Hardened in RP-WP02; 18/18 transport fixtures pass; ordered streams verified bidirectionally under real socket backpressure |
-| Hardware conformance | **Not established.** See "Known limitations". |
+| Link cable electrical and protocol facts | Inherited from published physical capture; see "Link cable evidence" |
+| Hardware conformance of the RecoPocket model itself | **Not established.** See "Known limitations". |
 
 ---
 
@@ -47,6 +48,7 @@ roms/BIOS/[BIOS] SNK Neo Geo Pocket (Japan, Europe) (En,Ja).ngp
 roms/Neo Geo Pocket Color/<cartridge>.ngc
 ```
 
+The scripts glob those two directories and match cartridges by name.
 
 ---
 
@@ -112,6 +114,7 @@ Keys: arrows = D-pad, `Z` = A, `X` = B, `Enter` = Option, `P` = power button (au
 start), `Esc` = quit, `F5` = reset, `F11` = fullscreen, `[` / `]` = volume.
 
 The player writes a `.sav` next to the cartridge image on exit, but only if the cartridge's flash
+actually changed.
 
 ---
 
@@ -172,16 +175,64 @@ The host transport was hardened under work package RP-WP02. Verified properties:
   reported protocol error that cannot alter guest-visible state.
 * `/RTS` transitions are preserved in order in `edge` mode. The edge buffer is bounded: when it is
   exhausted the loss is counted, the **session fails explicitly** with
+  `LINK_FAULT_LINE_HISTORY`, and no message outside the two legal `/RTS` levels is ever transmitted.
+  The legacy coalesced mode remains the default.
+
+The wire protocol is unchanged: two bytes per message, tag 0 = data byte, tag 1 = `/RTS` level.
+
+---
+
+## Link cable evidence
+
+The link cable's electrical and protocol facts are **not** derived from this project's own model.
+They are inherited from the published reverse-engineering work of **Caio Luders**
+(<https://github.com/caioluders/ngp-link>, <https://lude.rs/ngp-link>), which the project credits as
+its *network/serial link engineering framework* and whose documentation was audited line by line
+against this framework in the development log (Entry 51) and in
+`docs/engineering/RecoPocket_Reference_Guide.md`.
+
+That upstream work established the cable by **three independent methods that agree**: static
+disassembly of the cartridge link state machine, dynamic execution of the real ROM, and a
+**physical logic-analyser capture of two real consoles**.
+
+Facts this project takes from that physical capture (evidence grade **PHY**):
+
+| Fact | Value |
+|---|---|
+| Line format | 19200 8N1, 8 data bits, no parity, 1 stop bit, LSB-first, idle-high, non-inverted, 3.3 V CMOS |
+| Wiring | passive 5-contact null-modem crossover; `GND` straight through the centre pin (3); `TXD0`↔`RXD0` (1↔2); `/RTS0`↔`/CTS0` (4↔5) |
+| Gameplay cadence | 33.39 ms per input exchange (~30 Hz), measured wall-clock |
+| Role arbitration | whichever endpoint gets `FC` onto the wire first becomes P1 (requester); the peer answers `FD` and becomes P2 (responder) |
+| Controller bitmap | `01` Up, `02` Down, `04` Left, `08` Right, `10` A, `20` B, `40` Option |
+
+The model's byte time agrees with the measured line: `BR0CR` = 5 gives 3 200 modelled ticks =
+520.8 µs at the provisional 6.144 MHz clock, i.e. nominally 19200 8N1. Note this is a **model
+consistency check**, not independent verification of the oscillator frequency or of the raw baud
+divisors; the project grades it as such.
+
+Facts this project takes from upstream's **emulator-measured** behaviour (not physical capture):
+
+| Behaviour | Value |
+|---|---|
+| One-way delay → cadence | 0 ms → ~30 Hz; 17 ms → 20 Hz; 33 ms → 12 Hz; 50 ms → 8.6 Hz; 100 ms → 4.6 Hz; 150 ms → 3.2 Hz |
+| Disconnect threshold | ~300 ms one-way (~600 ms RTT); the link degrades to slow motion, never desyncs |
+
+**What was *not* physically captured upstream**, and therefore remains open here: a clean
+`/RTS`(0xB2) + `/CTS` capture on the flow-control lines, and the mapping of the documented tick
+constants (15/30/60/150) onto wall-clock time. RecoPocket's own `/RTS` handling is also a known
+deviation from the upstream model — see "Known limitations".
 
 ---
 
 ## Known limitations
 
-* **Hardware conformance is not established.** The UART timing reading (INTTX0 requested immediately
-  before the stop bit) is *reported* from the TMP95C265 datasheet but has not been verified against a
-  page image. The clock-tree/prescaler question (F5/F6) remains **OPEN**: the developer reference
-  contradicts itself about the timer-3 rate. Port `0xB1` bit 2 is an **inference**, not a documented
-  flag. See `RecoPocket_Architectural_Hardening_Plan.md` sections 1.3 and 11.
+* **Hardware conformance of the RecoPocket model is not established.** The UART timing reading
+  (INTTX0 requested immediately before the stop bit) is *reported* from the TMP95C265 datasheet but has
+  not been verified against a page image. The clock-tree/prescaler question (F5/F6) remains **OPEN**:
+  the developer reference contradicts itself about the timer-3 rate. Port `0xB1` bit 2 is an
+  **inference**, not a documented flag. See `RecoPocket_Architectural_Hardening_Plan.md` sections 1.3
+  and 11. Note that the *cable* facts above rest on upstream's physical capture; it is the fidelity
+  of this project's **model** of the console that is unestablished, not the cable's characteristics.
 * **No claim of complete library compatibility.** The 116-image census reaches cartridge code; it is
   not a whole-game or commercial-compatibility claim.
 * **No claim of 60-second linked gameplay acceptance.** The harness does not yet distinguish gameplay
@@ -189,10 +240,24 @@ The host transport was hardened under work package RP-WP02. Verified properties:
   independently.
 * Two titles (`Match of the Millennium`, `King of Fighters R-2`) have historically linked, but their
   navigation scripts are not stored in the repository, so those runs are **INCONCLUSIVE** rather than
-  passes.
+  passes. Upstream classifies both as "own-ISR" games that drive `SC0BUF` directly rather than
+  through the BIOS COM services; this framework runs the cartridge's own code unchanged, but has not
+  reproduced their linked gameplay.
 * `Crush Roller` does not complete its handshake; the cause is **OPEN** and is not a transport
-  finding.
-* The transport is verified on loopback TCP only. No physical-cable timing measurement exists.
+  finding. Cross-reference: upstream's static link-code scan classifies Crush Roller among the
+  **non-link titles** (it has no link code), which would make the observed traffic something other
+  than a handshake failure. That is a lead for the open item, not a resolution — the project's own
+  evidence still shows bytes exchanged (Entries 58, 61, 67), and the cause remains unisolated.
+* **RecoPocket has taken no physical-cable measurement of its own.** The link cable has been measured
+  physically by upstream (see "Link cable evidence"); this project has not repeated that measurement
+  against its own model. Its own transport is verified over loopback TCP only, and no latency,
+  jitter or loss tolerance sweep has been run — the owner deferred that campaign, and the plan
+  forbids inferring broad online reliability from loopback results.
+* **The `/RTS` model deviates from upstream.** Upstream signals every `/RTS` edge; this framework
+  reports `/RTS` as asserted if it was asserted at any time since the last poll (one poll per 16
+  video lines, 1.34 ms), so deassertions shorter than that are not seen by the peer. The effect on
+  games is not measured. This is the one recorded deviation from the cable's real behaviour that the
+  project itself owns.
 * The guest staging queue is 256 bytes; under heavy backpressure the **guest** declines bytes. That is
   a guest-side limit and is reported separately from transport loss.
 * The `/RTS` edge buffer holds 64 transitions; exhaustion is explicit, not silent, but a real
@@ -205,7 +270,7 @@ The host transport was hardened under work package RP-WP02. Verified properties:
 | Document | Contents |
 |---|---|
 | `RecoPocket_Architectural_Hardening_Plan.md` | The governing plan: baseline, findings register, stage gates G0-G6, hardware work packages |
-| `logs/progress.md` | The development history, Entry 1 to 67. Historical entries are preserved as written, including superseded findings |
+| `logs/progress.md` | The development history, Entry 1 to 67. Historical entries are preserved as written, including superseded findings. Entry 51 is the audit of the upstream link-cable documentation against this framework |
 | `docs/engineering/RecoPocket_Reference_Guide.md` | Architecture reference: memory map, CPU core, lifter, timers, video, audio, findings register F1-F22 |
 | `docs/engineering/IMPLEMENTATION_PREPARATION_REPORT.md` | Baseline freeze and transport audit that preceded RP-WP02 |
 | `docs/engineering/RP_WP02_COMPLETION_REPORT.md` | The RP-WP02 transport hardening implementation |
@@ -214,7 +279,20 @@ The host transport was hardened under work package RP-WP02. Verified properties:
 | `docs/validation/` | Recorded manifests and fixture results (baseline, preflight, parity, stress) |
 
 Third-party reference material (manufacturer datasheets, the community developer reference, the NGPC
-Dev Wiki capture) is **not** tracked here; see "User-supplied inputs" and the plan's section 13.
+Dev Wiki capture, and the upstream link-cable documentation) is **not** tracked here; see
+"User-supplied inputs" and the plan's section 13. The upstream link-cable documentation is cited
+inline above because the cable facts it establishes are load-bearing for this project.
+
+---
+
+## Credits
+
+* **Network/serial link engineering framework:** Caio Luders — <https://github.com/caioluders/ngp-link>
+  (<https://lude.rs/ngp-link>). The link cable's electrical characteristics, protocol, and physical
+  capture are his work; this project implements the console side and inherits those facts.
+* **Differential testing:** ares — <https://github.com/ares-emulator/ares>.
+* **TLCS-900/H and NGPC community documentation:** the NGPC Dev Wiki and the community developer
+  reference, as cited in the architectural plan.
 
 ---
 
@@ -222,12 +300,3 @@ Dev Wiki capture) is **not** tracked here; see "User-supplied inputs" and the pl
 
 See `LICENSE`. It was authored by the project owner before this repository was initialised; it has
 not been altered here.
-
-  `LINK_FAULT_LINE_HISTORY`, and no message outside the two legal `/RTS` levels is ever transmitted.
-  The legacy coalesced mode remains the default.
-
-The wire protocol is unchanged: two bytes per message, tag 0 = data byte, tag 1 = `/RTS` level.
-
-actually changed.
-
-The scripts glob those two directories and match cartridges by name.

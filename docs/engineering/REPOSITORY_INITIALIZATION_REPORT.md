@@ -283,7 +283,14 @@ These are unchanged by this assignment and are recorded here so they are not los
 * `Match of the Millennium` and `King of Fighters R-2` linked historically, but their navigation
   scripts are not stored in the repository, so those runs are **INCONCLUSIVE** rather than passes.
 * `Crush Roller` does not complete its handshake; the cause is **OPEN** and is not a transport finding.
-* The transport is verified on loopback TCP only; no physical-cable timing measurement exists.
+* The transport is verified on loopback TCP only, and no latency, jitter or loss tolerance sweep has
+  been run (the owner deferred that campaign; the plan forbids inferring broad online reliability from
+  loopback results). The link cable itself **has** been measured physically — by the upstream
+  link-engineering work credited in the reference guide (Caio Luders, `ngp-link`), whose capture of
+  two real consoles establishes the line format, wiring, cadence and role arbitration that this
+  framework's model reproduces. RecoPocket itself has taken no physical-cable measurement of its
+  own, and has not repeated that capture against its own model. See "Link cable evidence" in the
+  README.
 * The guest staging queue is 256 bytes; under heavy backpressure the **guest** declines bytes. That is
   a guest-side limit, reported separately from transport loss.
 * The `/RTS` edge buffer holds 64 transitions; exhaustion is explicit, not silent.

@@ -57,6 +57,17 @@ docs/*.pdf
 # RecoPocket_Reference_Guide.md, is preserved under docs/engineering/ byte for byte.
 reports/
 
+# ---- third-party console branding artwork ----
+# SNK "Reco Pocket" / Neo Geo Pocket Color logo artwork. These are publisher assets,
+# not the project's own work, and must not be tracked.
+#
+# The rule is anchored to the repository root: no PNG in the project is the project's
+# own work. The project's own images are all either under build/ (excluded wholesale)
+# or under reports/ (excluded wholesale). A root-level PNG is therefore always an
+# externally sourced asset.
+/*.png
+BANNER.png
+
 # ---- editor / OS noise ----
 .vscode/
 *.swp
