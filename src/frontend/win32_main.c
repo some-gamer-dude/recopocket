@@ -488,7 +488,10 @@ static void save_flash(void) {
 static void print_usage(const char *exe) {
   fprintf(stderr,
     "RecoPocket %s\n"
-    "usage: %s BIOS ROM [options]\n"
+    "usage: %s [BIOS ROM] [options]\n"
+    "\n"
+    "  With no arguments the player looks for the BIOS image (.ngp) and the\n"
+    "  cartridge image (.ngc) in the same folder as this executable.\n"
     "\n"
     "  --scale N           window scale, 1..16 (default 4)\n"
     "  --frames N          run N frames without a window (smoke test)\n"
@@ -507,16 +510,115 @@ static void print_usage(const char *exe) {
     RECO_VERSION, exe);
 }
 
+/* The directory the player executable lives in. The player looks for the BIOS and the
+ * cartridge image next to itself, so a cartridge-specific player can be double-clicked
+ * and run without any command line. */
+static void exe_dir(const char *exe, char *out, size_t out_n) {
+  char buf[MAX_PATH];
+  DWORD n = GetModuleFileNameA(NULL, buf, sizeof buf);
+  if (!n || n >= sizeof buf) { out[0] = 0; return; }
+  char *slash = strrchr(buf, '\\');
+  if (slash) *slash = 0;
+  snprintf(out, out_n, "%s", buf);
+}
+
+/* Searches `dir` for the first file matching `ext` (".ngp", ".ngc"). Returns a malloc'd
+ * copy of the full path, or NULL. */
+static char *find_first_ext(const char *dir, const char *ext) {
+  char pat[MAX_PATH];
+  snprintf(pat, sizeof pat, "%s\\*%s", dir, ext);
+  WIN32_FIND_DATAA fd;
+  HANDLE h = FindFirstFileA(pat, &fd);
+  if (h == INVALID_HANDLE_VALUE) return NULL;
+  char *found = NULL;
+  do {
+    if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN)) {
+      char full[MAX_PATH];
+      snprintf(full, sizeof full, "%s\\%s", dir, fd.cFileName);
+      found = _strdup(full);
+      break;
+    }
+  } while (FindNextFileA(h, &fd));
+  FindClose(h);
+  return found;
+}
+
+/* Locates the BIOS and cartridge images when the player is launched with no file
+ * arguments. The BIOS is the .ngp beside the executable and the cartridge is the .ngc
+ * beside it. Returns 0 on success. */
+static int locate_images_next_to_exe(char *bios_out, char *rom_out) {
+  char dir[MAX_PATH];
+  exe_dir(NULL, dir, sizeof dir);
+  if (!dir[0]) return -1;
+  char *bios = find_first_ext(dir, ".ngp");
+  char *rom  = find_first_ext(dir, ".ngc");
+  if (!bios || !rom) { free(bios); free(rom); return -1; }
+  snprintf(bios_out, MAX_PATH, "%s", bios);
+  snprintf(rom_out, MAX_PATH, "%s", rom);
+  free(bios); free(rom);
+  return 0;
+}
+
 int main(int argc, char **argv) {
   log_open();
-  if (argc < 3) { print_usage(argv[0]); return 2; }
 
+  /* The player may be launched with no arguments at all: a cartridge-specific player
+   * then finds the BIOS and the cartridge image next to itself. */
+  const char *bios_path = NULL, *rom_path = NULL;
+  char auto_bios[MAX_PATH], auto_rom[MAX_PATH];
+
+  /* One pass over the command line. Positional arguments are the BIOS and the cartridge
+   * image; options may appear before, between or after them, in any order. */
+  const char *files[2];
+  int nfiles = 0;
+  int i = 1;
+  int want_value = 0;
+  for (; i < argc; i++) {
+    const char *a = argv[i];
+    if (want_value) { want_value = 0; continue; }        /* this is an option's value */
+    if (a[0] == '-' && a[1]) {
+      /* An option. The ones that take a value consume the next argument. */
+      if (!strcmp(a, "--link-listen") || !strcmp(a, "--link-connect") ||
+          !strcmp(a, "--buttons") || !strcmp(a, "--scale") || !strcmp(a, "--frames") ||
+          !strcmp(a, "--hz") || !strcmp(a, "--run-seconds") || !strcmp(a, "--config") ||
+          !strcmp(a, "--save-slot")) {
+        if (i + 1 < argc) want_value = 1;
+        continue;
+      }
+      continue;
+    }
+    if (nfiles < 2) files[nfiles++] = a;
+  }
+  if (nfiles > 0) bios_path = files[0];
+  if (nfiles > 1) rom_path  = files[1];
+
+  if (!bios_path || !rom_path) {
+    /* No usable file arguments: look for the images next to the executable, so that a
+     * cartridge-specific player can simply be double-clicked. */
+    char found_bios[MAX_PATH], found_rom[MAX_PATH];
+    if (locate_images_next_to_exe(found_bios, found_rom) == 0) {
+      if (!bios_path) bios_path = found_bios;
+      if (!rom_path)  rom_path  = found_rom;
+    }
+  }
+  if (!bios_path || !rom_path) {
+    print_usage(argv[0]);
+    user_error("RecoPocket - no cartridge",
+               "This player was launched without a BIOS or cartridge image, and none were "
+               "found next to the executable.\n\nPut the BIOS image (.ngp) and the "
+               "cartridge image (.ngc) in the same folder as the player executable, or "
+               "pass them on the command line.");
+    return 2;
+  }
+
+  /* Second pass: the options themselves. */
   int frames = 0; const char *script = NULL; double run_seconds = 0; int flash_selftest = 0;
   int use_config = 1; const char *config_path = NULL; int requested_slot = 0;
   const char *link_mode_s = NULL, *link_arg_s = NULL;
   int cli_scale = -1;
 
-  for (int i = 3; i < argc; i++) {
+  for (i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--link-listen") && i + 1 < argc) { link_mode_s = "listen"; link_arg_s = argv[++i]; }
     else if (!strcmp(argv[i], "--link-connect") && i + 1 < argc) { link_mode_s = "connect"; link_arg_s = argv[++i]; }
     else if (!strcmp(argv[i], "--buttons") && i + 1 < argc) script = argv[++i];
@@ -556,18 +658,23 @@ int main(int argc, char **argv) {
   if (cli_scale > 0) { g_cfg.scale = cli_scale > 16 ? 16 : cli_scale; g_cfg.scale_mode = SCALE_INTEGER; }
 
   /* ---- inputs ---- */
-  size_t nb, nr; uint8_t *bios = load_file(argv[1], &nb), *rom = load_file(argv[2], &nr);
+  if (!rom_path) {
+    char buf[512]; snprintf(buf, sizeof buf, "The cartridge image could not be read:\n  %s", bios_path);
+    user_error("RecoPocket - missing cartridge", buf);
+    return 3;
+  }
+  size_t nb, nr; uint8_t *bios = load_file(bios_path, &nb), *rom = load_file(rom_path, &nr);
   if (!bios) {
-    char buf[512]; snprintf(buf, sizeof buf, "The BIOS image could not be read:\n  %s", argv[1]);
+    char buf[512]; snprintf(buf, sizeof buf, "The BIOS image could not be read:\n  %s", bios_path);
     user_error("RecoPocket - missing BIOS", buf);
     return 3;
   }
   if (!rom) {
-    char buf[512]; snprintf(buf, sizeof buf, "The cartridge image could not be read:\n  %s", argv[2]);
+    char buf[512]; snprintf(buf, sizeof buf, "The cartridge image could not be read:\n  %s", rom_path);
     user_error("RecoPocket - missing cartridge", buf);
     return 3;
   }
-  snprintf(g_rompath, sizeof g_rompath, "%s", argv[2]);
+  snprintf(g_rompath, sizeof g_rompath, "%s", rom_path);
   g_orig_rom = (uint8_t *)malloc(nr); memcpy(g_orig_rom, rom, nr); g_orig_rom_n = nr;
 
   /* ---- save ---- */
