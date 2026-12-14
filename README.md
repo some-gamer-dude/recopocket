@@ -9,6 +9,10 @@ their documentation, and recompiles cartridge software to native code through a 
 
 **Project ownership and authorship:** the project was conceived, directed and is owned by Christian Kincaid. Agent assistance does not confer project authorship or decision authority.
 
+**Current release:** v0.1.0 — initial public release. See `RELEASE_NOTES_v0.1.0.md` for what
+this release does and does not establish, and `QUICKSTART.md` for the tested build-and-launch
+procedure.
+
 ---
 
 ## Scope
