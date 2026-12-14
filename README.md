@@ -1,9 +1,7 @@
 # RecoPocket
 <img width="2172" height="724" alt="BANNER" src="https://github.com/user-attachments/assets/d466d96b-acbb-4ba4-b71a-8b7b5d97ab3c" />
 
-RecoPocket is a static recompilation framework for the Neo Geo Pocket Color that is backed by extensive
-research, hard documentation, and a high quality project standard. The project does not use an
-emulator as a black box oracle, but rather documentation and hardware schematics as infrastructure.
+RecoPocket is a static recompilation framework for the Neo Geo Pocket Color.
 
 The framework re-implements the TLCS-900/H CPU and the NGPC system layer (interrupt controller, timers,
 micro DMA, watchdog, RTC, A/D, video timing, K2GE graphics, T6W28/PSG sound and the Z80 sound CPU) from
@@ -297,8 +295,27 @@ inline above because the cable facts it establishes are load-bearing for this pr
 
 ## License
 
-See `LICENSE`. It was authored by the project owner before this repository was initialised; it has
-not been altered here.
+MIT License
+
+Copyright (c) 2026 some dude
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ---
 
