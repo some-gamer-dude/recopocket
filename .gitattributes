@@ -1,0 +1,36 @@
+# Normalise line endings in the repository to LF, and check them out as LF too.
+# The C sources and the Python scripts are compiled/run on Linux and Windows; a mixed
+# line-ending checkout would otherwise produce spurious diffs and would change the
+# SHA-256 hashes recorded in the validation manifests.
+* text=auto eol=lf
+
+# C sources and headers: LF, no CRLF translation, so the recorded source hashes stay valid.
+*.c   text eol=lf
+*.h   text eol=lf
+*.py  text eol=lf
+*.sh  text eol=lf
+*.ps1 text eol=lf
+*.md  text eol=lf
+*.txt text eol=lf
+*.cmake text eol=lf
+CMakeLists.txt text eol=lf
+
+# Binary files: never translate. (None should be tracked, but be explicit.)
+*.exe binary
+*.dll binary
+*.bin binary
+*.ngc binary
+*.ngp binary
+*.png binary
+*.pdf binary
+*.sav binary
+
+# ---- whitespace policy ----
+# These files carry trailing whitespace in the ORIGINAL author's text. It is preserved
+# verbatim because rewriting it would change recorded source hashes and would alter the
+# historical record. Declaring the condition here keeps `git diff --check` meaningful
+# for new work instead of reporting pre-existing, intentional content.
+RecoPocket_Architectural_Hardening_Plan.md whitespace=-trailing-space
+tests/*.c            whitespace=-trailing-space
+tools/legacy/*       whitespace=-trailing-space
+docs/validation/*.txt whitespace=-trailing-space,-blank-at-eof

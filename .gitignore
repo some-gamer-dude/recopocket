@@ -1,0 +1,73 @@
+# RecoPocket repository ignore rules.
+#
+# Policy: exclusion means exclusion from Git tracking, NOT deletion from disk.
+# Every excluded item below remains in the working directory.
+
+# ---- build outputs and intermediates ----
+build/
+*.exe
+*.dll
+*.obj
+*.o
+*.a
+*.lib
+*.pdb
+*.ilk
+*.exp
+
+# ---- game content: ROMs, BIOS, dumps, extracted assets ----
+roms/
+rip/
+audio_diff/
+*.ngc
+*.ngp
+*.npc
+*.sav
+*.srm
+*.chk
+*.gg
+*.psf
+*.mp3
+*.ogg
+*.wav
+*.flac
+*.vorbis
+
+# Extracted / intermediate cartridge data (generic binary blobs under the project tree).
+# NOTE: *.md is deliberately NOT ignored: the architectural plan and the engineering
+# reports are Markdown documents and must remain trackable.
+*.raw
+*.dump
+
+# ---- downloaded third-party reference material ----
+# The manufacturer and community documents under docs/ are not the project's own work.
+docs/NGPC/
+docs/TOSHIBA/
+docs/DEVREF/
+# Third-party component datasheets held in docs/ (e.g. the TI SN76489AN sound chip).
+docs/*.pdf
+# The NGPC Dev Wiki capture. The path contains spaces, so it is anchored with a slash
+# and the wildcard form is used for the companion _files directory.
+/BIOS - NGPC Dev Wiki.html
+/BIOS - NGPC Dev Wiki_files/
+
+# ---- compiled report binaries (the source documents are tracked separately) ----
+# The report set is a presentation directory: the PDF renditions and the gameplay
+# screenshots are build products. The only source document it contains,
+# RecoPocket_Reference_Guide.md, is preserved under docs/engineering/ byte for byte.
+reports/
+
+# ---- editor / OS noise ----
+.vscode/
+*.swp
+*~
+Thumbs.db
+Desktop.ini
+
+# ---- secrets and machine-local configuration ----
+.env
+.env.*
+*.local
+*.local.*
+credentials*
+secrets*

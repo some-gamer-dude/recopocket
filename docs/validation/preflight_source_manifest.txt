@@ -1,0 +1,55 @@
+RECOPOCKET PREFLIGHT SOURCE MANIFEST (RP-WP02 baseline)
+
+Hashes are CANONICAL: SHA-256 of the file bytes with CRLF folded to LF.
+The repository stores LF line endings (.gitattributes), while the original
+development working tree carried a mix of CRLF and LF. Canonical hashing makes
+the baseline verifiable on any checkout, on any platform.
+
+Verify with:  python tools/verify_sources.py
+
+generated: 2026-12-14 07:57:03 -0600
+
+## production source (src/)
+b3cd2f83a0dba4de  src/core/t900.h
+455b38dcb034a9df  src/core/t900_alu.h
+1f49f107038f97f8  src/core/t900_decode.c
+4fea52c66f283678  src/core/t900_disasm.c
+8fb1ab864189aeca  src/core/t900_exec.c
+81afc2e2c1261212  src/frontend/link_tcp.h
+46df81777b28b5ae  src/frontend/win32_main.c
+d7749714c9a1c347  src/hw/k2ge.c
+d7ec071f7490cc73  src/hw/k2ge.h
+cfb561755038cca1  src/hw/ngpc.c
+cd59170cbd635847  src/hw/ngpc.h
+7fc3f43acef6585f  src/hw/psg.c
+ff699d20100447a7  src/hw/psg.h
+b8cb61ed498c5f14  src/hw/z80.c
+a806d2a223bdce71  src/hw/z80.h
+fec87f7c1839d201  src/recomp/lift.c
+d37fd330f5dfca03  src/rt/rt_dispatch.c
+3b7d4801a4d07579  src/rt/t900_rt.h
+
+## established test source (tests/)
+9fa979babe856f71  tests/alu_xcheck.c
+4c2f9f51c471de1c  tests/alu_xcheck2.c
+6039616ee84dcb4e  tests/cyc.c
+69ef507be4a31408  tests/dref.c
+b3ddd185532a5d31  tests/exec2.c
+70d4a888dfc55a7e  tests/hw_test.c
+046dc2626e84dbc3  tests/k2ge_test.c
+29a4da2a995ef852  tests/kat.c
+53eb179a1ef07b4c  tests/psg_test.c
+9da7391c21e62778  tests/transport/analyse_streams.py
+9fc7f0f368fc012a  tests/transport/compare_bidir.py
+c6233778fb1c0ee2  tests/transport/compare_streams.py
+76c548141f5853bb  tests/transport/make_manifest.py
+41c0d1f3e9aa2954  tests/transport/run_parity.ps1
+c818d9fbe4697ca7  tests/transport/stream_bidir.c
+d20d8c22fddcb5a4  tests/transport/stream_stress.c
+053dd615a7109656  tests/transport/transport_parity.c
+4c62bbe1baa0953d  tests/z80_test.c
+
+Files recorded: 36
+
+Truncated to 16 hex characters. The canonical hash is the SHA-256 of the
+file contents after folding CRLF to LF.

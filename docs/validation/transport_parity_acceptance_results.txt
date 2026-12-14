@@ -1,0 +1,107 @@
+T-01    exact write: output equals A, next message follows     PASS
+
+T-02    partial then would-block: offset retained, no early pop PASS
+
+T-03    would-block send: message retained and retried         PASS
+
+T-04    short writes: framing preserved, FIFO == submitted     PASS
+
+transport_parity.exe : link: fatal send error 10054: connection failed
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: fatal sen...nnection failed:String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+T-05    fatal send error: explicit failure state, partial not completed PASS
+
+T-06    split reads: exactly two frames decoded in order       PASS
+
+transport_parity.exe : link: protocol error: unknown message tag 7
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: protocol ...n message tag 7:String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+link: protocol error: invalid /RTS level 5
+T-07a   invalid tag/value: explicit protocol error, no guest effect PASS
+
+transport_parity.exe : link: truncated stream: 1 byte(s) of an incomplete frame at peer close
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: truncated...e at peer close:String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+T-07b   EOF mid-frame: explicit truncation diagnostic          PASS
+
+transport_parity.exe : link: outgoing queue full (4096 messages): message refused (backpressure)
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: outgoing ... (backpressure):String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+T-08    queue saturation: declared backpressure, no hidden drop PASS
+
+transport_parity.exe : link: outgoing queue full (4096 messages): message refused (backpressure)
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: outgoing ... (backpressure):String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+T-09    delay queue full: no forced early flush of scheduled items PASS
+
+T-10    reconnect: no stale bytes, frame, schedule or line state PASS
+
+T-11    rapid line transitions: every edge preserved (edge mode) PASS
+
+T-12    interleaved data and line messages: stable per-direction order PASS
+
+T-13    deliberate instrumented loss is the only loss          PASS
+
+transport_parity.exe : link: recording requested but could not be opened: Z:\nonexistent_dir_xyz\rec.txt
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: recording...dir_xyz\rec.txt:String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+T-14    recording failure explicit; disabled recording is not a failure PASS
+
+T-15    staging overflow observable and distinct from guest UART overrun PASS
+
+transport_parity.exe : link: /RTS edge buffer exhausted (64 transitions): the line history is no longer 
+complete; edge mode is disabled for this session
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: /RTS edge...or this session:String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+link: /RTS line history is compromised (1 transition(s) lost): the session fails, because the wire 
+protocol has no message for an incomplete line history
+T-16    RTS edge buffer saturation: bounded, explicit, no protocol extension PASS
+
+transport_parity.exe : link: /RTS edge buffer exhausted (64 transitions): the line history is no longer 
+complete; edge mode is disabled for this session
+At line:1 char:338
++ ... ach ($fx in $fixtures) { $o=& .\transport_parity.exe $fx 2>&1 | Out-S ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (link: /RTS edge...or this session:String) [], RemoteExceptio 
+   n
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+link: /RTS line history is compromised (1 transition(s) lost): the session fails, because the wire 
+protocol has no message for an incomplete line history
+T-17    sustained pressure and reconnection: explicit failure, no stale state PASS
+
