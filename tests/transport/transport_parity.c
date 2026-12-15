@@ -226,16 +226,16 @@ static int fixture_T05(void) {
   int sc[3] = { 1, -2, 0 }; ts_script_send(sc, 2);
   link_send(0, 0x41);
   int accepted_before = F.out_n;
-  int frames_before = link_stats_get()->tx_frames;
+  unsigned long long frames_before = link_stats_get()->tx_frames;
   link_send(0, 0x42);
   const link_stats *st = link_stats_get();
   int ok = (accepted_before == 1) && (F.err == WSAECONNRESET) && (F.out_n == 1)
         && (st->state == LINK_FAILED) && (st->fault == LINK_FAULT_SEND)
         && (st->tx_fatal == 1) && (st->tx_frames == frames_before)
         && (g_ps == INVALID_SOCKET);
-  char a[260]; snprintf(a, sizeof a, "out=%d err=%d state=%d fault=%d tx_fatal=%llu tx_frames=%llu (was %lld) socket=%d",
+  char a[260]; snprintf(a, sizeof a, "out=%d err=%d state=%d fault=%d tx_fatal=%llu tx_frames=%llu (was %llu) socket=%d",
                         F.out_n, F.err, st->state, st->fault, st->tx_fatal, st->tx_frames,
-                        (long long)frames_before, (int)g_ps);
+                        frames_before, (int)g_ps);
   report("T-05", "fatal send error: explicit failure state, partial not completed", ok,
          "state=LINK_FAILED, fault=LINK_FAULT_SEND, the partial frame is not a completed message", a);
   return 0;
@@ -327,7 +327,7 @@ static int fixture_T09(void) {
         && (st->tx_overflow == (unsigned long long)(5001 - LINK_MSG_MAX))
         && (st->tx_queued == LINK_MSG_MAX)
         && (queued_before <= 1);
-  char a[280]; snprintf(a, sizeof a, "queue before=%d after=%u; socket received %d bytes while items were still scheduled; tx_overflow=%llu",
+  char a[280]; snprintf(a, sizeof a, "queue before=%d after=%llu; socket received %d bytes while items were still scheduled; tx_overflow=%llu",
                         queued_before, st->tx_queued, F.out_n, st->tx_overflow);
   report("T-09", "delay queue full: no forced early flush of scheduled items", ok,
          "0 bytes delivered early; the surplus is refused and counted as overflow", a);
@@ -342,7 +342,6 @@ static int fixture_T10(void) {
   link_rts(1);                             /* stale line state */
   F.eof = 1;                               /* peer closes */
   link_poll();
-  int stale_bytes = F.out_n;
   const link_stats *after_close = link_stats_get();
   int closed_ok = (after_close->state == LINK_CLOSED) && (after_close->tx_queued == 0);
   unsigned long long frames_before_reconnect = after_close->tx_frames;
