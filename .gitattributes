@@ -24,6 +24,9 @@ CMakeLists.txt text eol=lf
 *.png binary
 *.pdf binary
 *.sav binary
+# Release archives: the published zips are byte-exact artifacts. Their checksums are
+# recorded in RecoPocket_Release/*/SHA256SUMS.txt, so any translation would break them.
+*.zip binary
 
 # ---- whitespace policy ----
 # These files carry trailing whitespace in the ORIGINAL author's text. It is preserved

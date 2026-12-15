@@ -13,7 +13,10 @@ Two archives are produced:
                                      test suites, under RecoPocket/
 
 Usage:
-  python tools/make_release_archives.py --release-dir <dir> [--tag v0.1.0]
+  python tools/make_release_archives.py [--release-dir <dir>] [--tag v0.1.0]
+
+The release directory defaults to RecoPocket_Release/<release>/ inside the
+repository, which is where the published assets are tracked.
 """
 
 import argparse
@@ -38,10 +41,19 @@ MANIFEST_NAMES = {
     BINARY_ZIP: 'windows-x64-manifest.txt',
 }
 
-# The two documents that describe the release itself. They are not tracked in
-# the repository; they live in the release directory and are copied into both
-# archives.
+# The two documents that describe the release itself. They are tracked in the
+# repository under RecoPocket_Release/<release>/, so they are taken from the tagged
+# export rather than from the working tree, and copied to the archive root.
 RELEASE_DOCS = ('QUICKSTART.md', 'RELEASE_NOTES_v0.1.0.md')
+
+# The release directory holds the published assets. It is excluded from the tracked
+# payload of the source archive, so that an archive never contains an earlier archive.
+RELEASE_DIR = 'RecoPocket_Release'
+
+
+def release_doc_path(doc):
+    """Path of a release document within the tagged tree."""
+    return '%s/%s/%s' % (RELEASE_DIR, RELEASE, doc)
 
 # The build scripts shipped in the binary archive. The other tools under
 # tools/ are one-off engineering utilities and are not part of the supported
@@ -68,7 +80,13 @@ def git(*args):
 
 
 def export(tag, dest):
-    """Export the tag into dest and return the list of tracked files."""
+    """Export the tag into dest and return the list of tracked files.
+
+    The published archives are skipped: they are the output of this script, and
+    copying several hundred kilobytes of them on every build serves no purpose.
+    The release documents under the release directory are kept, because they are
+    copied into the archives and must come from the tagged tree.
+    """
     if os.path.exists(dest):
         shutil.rmtree(dest)
     os.makedirs(dest)
@@ -76,6 +94,8 @@ def export(tag, dest):
     git('archive', '--format=zip', '--output=' + tmp_zip, tag)
     with zipfile.ZipFile(tmp_zip) as z:
         for info in z.infolist():
+            if info.filename.startswith(RELEASE_DIR + '/') and info.filename.endswith('.zip'):
+                continue
             target = os.path.join(dest, info.filename.replace('/', os.sep))
             if info.filename.endswith('/'):
                 os.makedirs(target, exist_ok=True)
@@ -89,14 +109,19 @@ def export(tag, dest):
 
 
 def build_recompiler(export_dir):
-    """Build recomp.exe from the exported source, so the binary is tag-derived."""
+    """Build recomp.exe from the exported source, so the binary is tag-derived.
+
+    The link uses --no-insert-timestamp so the PE header does not carry the
+    build time. Without it the binary differs on every build and the release
+    checksums recorded for it could not be reproduced.
+    """
     out = os.path.join(export_dir, 'build', 'recomp.exe')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     run(['clang', '-O1', '-w',
          '-Isrc/core', '-Isrc/hw', '-Isrc/rt', '-Isrc/frontend',
          'src/recomp/lift.c',
          'src/core/t900_decode.c', 'src/core/t900_disasm.c', 'src/core/t900_exec.c',
-         '-o', out, '-lm'], cwd=export_dir)
+         '-o', out, '-lm', '-Wl,--no-insert-timestamp'], cwd=export_dir)
     return out
 
 
@@ -112,10 +137,12 @@ def build_source_zip(export_dir, tracked, release_dir, out_path):
         zf.writestr(SOURCE_PREFIX + '/docs/', b'')
         zf.writestr(SOURCE_PREFIX + '/src/', b'')
         for rel in tracked:
+            if rel.startswith(RELEASE_DIR + '/'):
+                continue
             with open(os.path.join(export_dir, rel.replace('/', os.sep)), 'rb') as f:
                 add(zf, SOURCE_PREFIX + '/' + rel, f.read())
         for doc in RELEASE_DOCS:
-            with open(os.path.join(release_dir, doc), 'rb') as f:
+            with open(os.path.join(export_dir, release_doc_path(doc).replace('/', os.sep)), 'rb') as f:
                 add(zf, SOURCE_PREFIX + '/' + doc, f.read())
     return out_path
 
@@ -126,6 +153,8 @@ def binary_file_list(tracked):
     keep = []
     for rel in tracked:
         if rel.startswith(('tests/', 'tools/legacy/', 'logs/')):
+            continue
+        if rel.startswith(RELEASE_DIR + '/'):
             continue
         if rel in ('RecoPocket_Architectural_Hardening_Plan.md', '.gitignore'):
             continue
@@ -144,7 +173,7 @@ def build_binary_zip(export_dir, tracked, release_dir, recomp, out_path):
             with open(os.path.join(export_dir, rel.replace('/', os.sep)), 'rb') as f:
                 add(zf, BINARY_PREFIX + '/' + rel, f.read())
         for doc in RELEASE_DOCS:
-            with open(os.path.join(release_dir, doc), 'rb') as f:
+            with open(os.path.join(export_dir, release_doc_path(doc).replace('/', os.sep)), 'rb') as f:
                 add(zf, BINARY_PREFIX + '/' + doc, f.read())
         with open(recomp, 'rb') as f:
             add(zf, BINARY_PREFIX + '/recomp.exe', f.read())
@@ -208,13 +237,15 @@ def write_checksums(release_dir, rev, archives):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--release-dir', required=True)
+    ap.add_argument('--release-dir', default='')
     ap.add_argument('--tag', default=RELEASE)
     ap.add_argument('--export-dir', default='')
     args = ap.parse_args()
 
-    release_dir = os.path.abspath(args.release_dir)
-    export_dir = os.path.abspath(args.export_dir or os.path.join(release_dir, '_export'))
+    release_dir = os.path.abspath(args.release_dir or
+                                  os.path.join(ROOT, 'RecoPocket_Release', RELEASE))
+    export_dir = os.path.abspath(args.export_dir or
+                                  os.path.join(ROOT, 'build', 'release-export'))
     rev = git('rev-parse', args.tag).decode('utf-8').strip()
 
     print('release dir : %s' % release_dir)
