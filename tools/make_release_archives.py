@@ -32,6 +32,12 @@ BINARY_PREFIX = 'RecoPocket'
 SOURCE_ZIP = 'RecoPocket-v0.1.0-source.zip'
 BINARY_ZIP = 'RecoPocket-v0.1.0-windows-x64.zip'
 
+# The published manifest file names.
+MANIFEST_NAMES = {
+    SOURCE_ZIP: 'source-manifest.txt',
+    BINARY_ZIP: 'windows-x64-manifest.txt',
+}
+
 # The two documents that describe the release itself. They are not tracked in
 # the repository; they live in the release directory and are copied into both
 # archives.
@@ -171,7 +177,7 @@ def write_manifest(zip_path, release_dir, rev):
     lines.append('')
     lines.append('Files: %d' % len(entries))
     lines.append('')
-    out = os.path.join(release_dir, 'manifests', name.replace('.zip', '-manifest.txt'))
+    out = os.path.join(release_dir, 'manifests', MANIFEST_NAMES.get(name, name.replace('.zip', '-manifest.txt')))
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
     return out, len(entries)
