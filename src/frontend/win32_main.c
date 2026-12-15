@@ -513,7 +513,7 @@ static void print_usage(const char *exe) {
 /* The directory the player executable lives in. The player looks for the BIOS and the
  * cartridge image next to itself, so a cartridge-specific player can be double-clicked
  * and run without any command line. */
-static void exe_dir(const char *exe, char *out, size_t out_n) {
+static void exe_dir(char *out, size_t out_n) {
   char buf[MAX_PATH];
   DWORD n = GetModuleFileNameA(NULL, buf, sizeof buf);
   if (!n || n >= sizeof buf) { out[0] = 0; return; }
@@ -549,7 +549,7 @@ static char *find_first_ext(const char *dir, const char *ext) {
  * beside it. Returns 0 on success. */
 static int locate_images_next_to_exe(char *bios_out, char *rom_out) {
   char dir[MAX_PATH];
-  exe_dir(NULL, dir, sizeof dir);
+  exe_dir(dir, sizeof dir);
   if (!dir[0]) return -1;
   char *bios = find_first_ext(dir, ".ngp");
   char *rom  = find_first_ext(dir, ".ngc");
@@ -566,7 +566,6 @@ int main(int argc, char **argv) {
   /* The player may be launched with no arguments at all: a cartridge-specific player
    * then finds the BIOS and the cartridge image next to itself. */
   const char *bios_path = NULL, *rom_path = NULL;
-  char auto_bios[MAX_PATH], auto_rom[MAX_PATH];
 
   /* One pass over the command line. Positional arguments are the BIOS and the cartridge
    * image; options may appear before, between or after them, in any order. */
