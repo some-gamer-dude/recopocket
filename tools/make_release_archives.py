@@ -132,10 +132,23 @@ def add(zf, arcname, data):
     zf.writestr(info, data)
 
 
+def add_dir(zf, arcname):
+    """Add a directory entry.
+
+    writestr() called with a plain name would stamp the current time on the
+    entry, which would make two builds of the same source differ. The timestamp
+    is fixed explicitly so the archive is reproducible.
+    """
+    info = zipfile.ZipInfo(arcname, date_time=(2026, 12, 14, 16, 45, 50))
+    info.compress_type = zipfile.ZIP_STORED
+    info.external_attr = (0o40755 << 16) | 0x10
+    zf.writestr(info, b'')
+
+
 def build_source_zip(export_dir, tracked, release_dir, out_path):
     with zipfile.ZipFile(out_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr(SOURCE_PREFIX + '/docs/', b'')
-        zf.writestr(SOURCE_PREFIX + '/src/', b'')
+        add_dir(zf, SOURCE_PREFIX + '/docs/')
+        add_dir(zf, SOURCE_PREFIX + '/src/')
         for rel in tracked:
             if rel.startswith(RELEASE_DIR + '/'):
                 continue
@@ -167,8 +180,8 @@ def binary_file_list(tracked):
 
 def build_binary_zip(export_dir, tracked, release_dir, recomp, out_path):
     with zipfile.ZipFile(out_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr(BINARY_PREFIX + '/docs/', b'')
-        zf.writestr(BINARY_PREFIX + '/src/', b'')
+        add_dir(zf, BINARY_PREFIX + '/docs/')
+        add_dir(zf, BINARY_PREFIX + '/src/')
         for rel in binary_file_list(tracked):
             with open(os.path.join(export_dir, rel.replace('/', os.sep)), 'rb') as f:
                 add(zf, BINARY_PREFIX + '/' + rel, f.read())
